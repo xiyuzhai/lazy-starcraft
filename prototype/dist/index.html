@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b151b"><meta name="description" content="建立自动运转的基地，指挥军团，征服层层展开的星海。">
+  <title>Lazy Starcraft · 星海远征</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg"><link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="game-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="星海远征首页"><span class="brand-mark">✦</span><span>LAZY STARCRAFT<small>星 海 远 征</small></span></a>
+      <div class="resources" aria-label="帝国资源">
+        <div><span class="resource-icon ore">◆</span><span><strong id="ore">200</strong><small>合金 <em id="ore-rate"></em></small></span></div>
+        <div><span class="resource-icon crystal">⬡</span><span><strong id="crystal">45</strong><small>晶体 <em id="crystal-rate"></em></small></span></div>
+        <div><span class="resource-icon territory">⚑</span><span><strong id="territory">1 / 12</strong><small>永久领地</small></span></div>
+      </div>
+      <div class="top-actions"><button id="world-button" class="subtle">星图</button><button id="music-button" class="subtle" aria-label="开启配乐" aria-pressed="false">♫ 配乐关</button><button id="help-button" class="icon-button" aria-label="指挥指南">?</button><button id="pause-button" class="icon-button" aria-label="暂停模拟">Ⅱ</button><button id="speed-button" class="subtle">1×</button></div>
+    </header>
+    <div class="briefing"><span class="signal"></span><span id="briefing-text">基地正在自动运转。选择一个新区域，开始你的远征。</span><button id="next-region">前往下一个区域</button></div>
+    <main class="main-grid">
+      <aside class="world-sidebar">
+        <div class="section-heading"><span>远征领地</span><span class="eyebrow">EXPEDITION</span></div>
+        <div class="world-path">英仙旋臂 <span>/</span> 远日星系</div>
+        <div id="world-tree"></div>
+        <div class="empire-note"><span>⌁</span><p>已征服的领地永久保留，<br>即使离线也会继续生产。</p></div>
+        <button class="subtle wide" id="atlas-button">查看完整星图</button>
+      </aside>
+      <section class="battle-section" aria-label="当前战场">
+        <div class="battle-heading"><div><div class="eyebrow" id="region-path"></div><h1 id="region-name">曙光港</h1></div><span class="status-badge" id="region-badge">永久领地</span></div>
+        <div class="region-summary"><span id="region-trait"></span><span id="region-difficulty"></span></div>
+        <div class="canvas-wrap" id="canvas-wrap">
+          <canvas id="battlefield" width="960" height="640" tabindex="0" aria-label="基地和军团战场。点击建筑查看归属，使用右侧军团面板下达命令。"></canvas>
+          <div class="map-corner"><span class="live-dot"></span><span id="map-status">基地自动运行</span></div>
+          <div class="map-workers">工人 6 / 6 · 自动采集</div>
+          <div id="pause-overlay" hidden>模拟已暂停<small>按空格或顶部按钮继续</small></div>
+          <div id="conquest-banner" class="conquest-banner" hidden><span>领 地 已 稳 固</span><strong id="conquest-name"></strong><p>永久保留 · 自动发展已开启</p><button id="conquest-next">继续远征</button><button id="conquest-close" class="subtle">留在此地</button></div>
+        </div>
+        <div class="battle-footer"><span id="region-objective"></span><div class="capture-track"><i id="capture-bar"></i></div><button id="coordinate" class="primary">协同远征</button></div>
+        <div id="building-inspector" class="building-inspector" hidden></div>
+        <div class="region-description" id="region-description"></div>
+      </section>
+      <aside class="command-sidebar">
+        <div class="hero-heading"><div class="hero-avatar" role="img" aria-label="远征指挥官肖像"></div><div><span class="eyebrow">指挥官</span><h2>远征领航员 <small id="hero-level">Lv.1</small></h2><div class="energy-line"><span>指挥能量</span><b id="energy-value">100 / 100</b></div><div class="bar energy"><i id="energy-bar"></i></div></div></div>
+        <div class="panel-tabs" role="tablist" aria-label="指挥面板"><button id="legion-tab" class="active" role="tab" aria-selected="true">军团指挥</button><button id="supply-tab" role="tab" aria-selected="false">后勤</button><button id="events-tab" role="tab" aria-selected="false">动态</button></div>
+        <div id="legion-panel"></div>
+        <div id="supply-panel" hidden></div>
+        <div id="events-panel" hidden><div class="log-heading"><span>行动记录</span><small id="save-status">自动保存</small></div><div id="event-log" aria-label="行动记录"></div></div>
+      </aside>
+    </main>
+    <footer class="command-dock"><section class="minimap-panel"><button id="minimap-button" aria-label="打开星图"><canvas id="minimap" width="192" height="128" aria-label="当前区域小地图"></canvas><span>远日星系 · 星图</span></button></section>
+      <section class="build-dock"><div class="dock-label"><strong>基地建设</strong><span>免费自动升级 · 新建筑归属选中军团</span></div><div class="build-actions" id="build-actions"></div></section>
+      <section class="skills-dock"><div class="dock-label"><strong>英雄技能</strong><span>区域支援 · 过载全境生效</span></div><div class="skill-actions" id="skill-actions"></div></section>
+    </footer>
+    <div class="bottom-strip"><span>远日远征计划 <b>PROTOTYPE 01</b></span><span id="automation-status">采矿、补给、升级和防御自动执行</span><span>1–3 选择军团 · Q / E / R 技能 · 空格暂停</span></div>
+  </div>
+  <div id="toast" role="status" hidden></div>
+  <dialog id="world-dialog"><div class="modal-header"><div><span class="eyebrow">THE EXPANDING FRONTIER</span><h2>世界正逐层展开</h2></div><button class="icon-button" data-close="world-dialog" aria-label="关闭星图">×</button></div><div class="atlas-breadcrumb">宇宙 <span>/</span> 英仙旋臂 <span>/</span> 远日星系</div><div id="planet-cards"></div><p class="modal-note">星球内有多个大陆，每块大陆包含多个定居点。征服后的领地会持续发展。</p></dialog>
+  <dialog id="help-dialog"><div class="modal-header"><div><span class="eyebrow">COMMANDER'S FIELD GUIDE</span><h2>给目标，让下属执行</h2></div><button class="icon-button" data-close="help-dialog" aria-label="关闭指南">×</button></div><div class="guide-grid"><article><span>01</span><h3>基地会照顾自己</h3><p>6 名工人自动采矿，建筑免费自动升级。放几座哨戒塔，就能应对大多数日常侵袭。</p></article><article><span>02</span><h3>指挥军团，不操作士兵</h3><p>选择区域，为军团分派进攻、守卫或骚扰。也可用“协同远征”一次安排三线。兵力不足时下属会自动撤回补给。</p></article><article><span>03</span><h3>让英雄支援战场</h3><p>轨道打击清除巢穴，庇护力场修复基地，生产过载加速全境。能量会自然恢复。</p></article><article><span>04</span><h3>积累永久领地</h3><p>清除区域的巢穴并建立控制，即可征服。已占领的地区继续生产，获得 4 块领地后开放烬沙 II。</p></article></div><div class="audio-settings"><label>配乐音量 <input id="music-volume" type="range" min="0" max="100" value="45" aria-label="配乐音量"><output id="music-volume-value">45%</output></label><label><input id="sfx-toggle" type="checkbox" checked> 操作音效</label><span>原创氛围配乐 · 顶部按钮随时开关</span></div><div class="guide-bottom"><p>军需工厂先满足所属军团的请求，剩余产能共享。点击战场建筑可更改归属。存档保存在此浏览器，离线最多结算 8 小时经济收益。</p><button id="reset-button" class="danger subtle">重新开始远征</button></div></dialog>
+  <dialog id="reset-dialog"><h2>开始新的远征？</h2><p>这会清除这个浏览器中的当前领地与成长记录。</p><div class="dialog-actions"><button data-close="reset-dialog" class="subtle">保留当前远征</button><button id="reset-confirm" class="danger">确认重新开始</button></div></dialog>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
