@@ -37,7 +37,7 @@ function inspector(){
   $('close-inspector').onclick=()=>{selectedBuilding=null;$('building-inspector').hidden=true;};
 }
 function setupDock(){
-  const icons={tower:'0% 100%',mine:'50% 0%',barracks:'100% 0%',ion:'50% 100%'};
+  const icons={tower:'100% 0%',mine:'33.333% 0%',barracks:'66.667% 0%',ion:'0% 100%'};
   $('build-actions').innerHTML=['tower','mine','barracks','ion'].map(k=>`<button data-build="${k}" title="${BUILDINGS[k].description}"><span class="mini-icon" style="background-position:${icons[k]}"></span><strong>${BUILDINGS[k].name}</strong><small>${BUILDINGS[k].cost} 合金${BUILDINGS[k].crystal?` · ${BUILDINGS[k].crystal} 晶体`:''}</small></button>`).join('');
   $('skill-actions').innerHTML=Object.entries(SKILLS).map(([k,d])=>`<button data-skill="${k}" title="${d.description}"><span class="skill-art" style="background-position:${Object.keys(SKILLS).indexOf(k)*50}% 100%"></span><kbd>${d.key}</kbd><strong>${d.name}</strong><small id="skill-status-${k}">${d.cost} 能量</small><i class="cooldown-cover" id="skill-cooldown-${k}"></i></button>`).join('');
 }

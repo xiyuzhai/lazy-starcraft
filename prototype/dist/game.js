@@ -1,3 +1,4 @@
+import {travel} from './terrain.js';
 export const SAVE_KEY = 'lazy-starcraft-v1';
 export const PLANETS = [
   { id: 'verdant', name: '青岚 IV', subtitle: '森林海洋行星', color: '#78e6bb', unlock: 0, trait: '丰饶生态 · 自动采矿 +20%', continents: ['翡翠海岸', '雾隐高原'] },
@@ -88,7 +89,7 @@ export function cast(s,id) {
   if(id==='surge')s.surge=20;
   log(s,`${def.name}已启动${id==='surge'?' · 全境生效':` · ${regionInfo(s.view).name}`}`,'skill');return null;
 }
-function move(l,x,y,dt,speed=75) {const d=Math.hypot(x-l.x,y-l.y);if(d>1){const k=Math.min(1,speed*dt/d);l.x+=(x-l.x)*k;l.y+=(y-l.y)*k;}return d;}
+function move(l,x,y,dt,region,speed=62) {return travel(l,x,y,dt,speed,region,SLOTS);}
 export function supply(s,dt) {
   for(const l of s.legions) {l.request=Math.min(l.goal==='guard'?0.7:1.2,Math.max(0,(100-l.strength)/dt));l.supply=0;}
   for(const r of Object.values(s.regions)) {
@@ -138,24 +139,24 @@ export function tick(s,dt) {
     }
     const towers=r.buildings.filter(b=>b.type==='tower'||b.type==='ion');
     for(const enemy of r.raiders) {
-      const d=Math.hypot(enemy.x-155,enemy.y-345),k=Math.min(1,dt*(info.biome==='lava'?24:32)/Math.max(1,d));enemy.x+=(155-enemy.x)*k;enemy.y+=(345-enemy.y)*k;
-      if(d<75 && !r.shield)r.hp=Math.max(0,r.hp-dt*2.8);
+      travel(enemy,225+(enemy.id%3)*8,315+(enemy.id%5)*14,dt,info.biome==='lava'?24:32,r,SLOTS);
+      if(Math.hypot(enemy.x-155,enemy.y-345)<105 && !r.shield)r.hp=Math.max(0,r.hp-dt*2.8);
       for(const b of towers){const p=SLOTS[b.slot],range=b.type==='ion'?420:280;if(Math.hypot(enemy.x-p.x,enemy.y-p.y)<range){enemy.hp-=dt*(b.type==='ion'?22+b.level*5:10+b.level*3);enemy.shot=s.time;}}
     }
     r.raiders=r.raiders.filter(e=>e.hp>0);
     if(r.hp<=0) {r.hp=300;r.shield=20;r.raiders=[];log(s,`${info.name}启用应急护盾，工人正在自动修复。领地保留。`,'warning');}
     for(const l of ls) {
       if(l.strength<20)l.recovering=true;if(l.recovering&&l.strength>=65)l.recovering=false;
-      if(l.recovering){move(l,175+l.id*30,365+l.id*25,dt);l.status='自动撤回 · 请求补给';continue;}
+      if(l.recovering){move(l,175+l.id*30,365+l.id*25,dt,r);l.status='自动撤回 · 请求补给';continue;}
       if(l.goal==='guard'||r.owned){
         const enemy=r.raiders[0];
-        if(enemy){move(l,enemy.x-60,enemy.y,dt);enemy.hp-=dt*(l.id===1?18:12);l.status='自动拦截侵袭';l.shots=s.time;l.strength=Math.max(0,l.strength-dt*.15);}
-        else{move(l,245+l.id*25,280+l.id*65,dt);l.status=r.owned?'驻守 · 自动整备':'防守基地';}
+        if(enemy){const distance=move(l,enemy.x-60,enemy.y,dt,r);l.status='自动拦截侵袭';if(distance<105){enemy.hp-=dt*(l.id===1?18:12);l.shots=s.time;l.strength=Math.max(0,l.strength-dt*.15);}}
+        else{move(l,245+l.id*25,280+l.id*65,dt,r);l.status=r.owned?'驻守 · 自动整备':'防守基地';}
       } else {
         const nest=r.nests.find(n=>n.hp>0);
-        if(nest){const d=move(l,nest.x-115-l.id*10,nest.y+30+l.id*20,dt);l.status=l.goal==='harass'?'骚扰 · 减缓侵袭':'推进 · 清除巢穴';
+        if(nest){const d=move(l,nest.x-115-l.id*10,nest.y+30+l.id*20,dt,r);l.status=l.goal==='harass'?'骚扰 · 减缓侵袭':'推进 · 清除巢穴';
           if(d<150){const damage=(l.goal==='harass'?1.6:4.5)*(l.id===0?1.25:1)*(s.surge>0?1.5:1)*(harass&&l.goal==='attack'?1.3:1)*(0.5+l.strength/200);nest.hp=Math.max(0,nest.hp-dt*damage);l.strength=Math.max(0,l.strength-dt*(.25+info.difficulty*.07));l.shots=s.time;}
-        }else{move(l,610+l.id*25,330+l.id*22,dt);l.status='建立永久控制';r.capture=Math.min(100,r.capture+dt*(l.goal==='attack'?9:4));}
+        }else{move(l,610+l.id*25,330+l.id*22,dt,r);l.status='建立永久控制';r.capture=Math.min(100,r.capture+dt*(l.goal==='attack'?9:4));}
       }
     }
     if(!r.owned&&r.capture>=100)capture(s,info.id);
