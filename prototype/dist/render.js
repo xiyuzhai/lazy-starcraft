@@ -1,7 +1,7 @@
 import {SLOTS,NESTS,BUILDINGS,regionInfo} from './game.js';
-import {ROCKS,FOOTPRINTS,formationPoint,travel} from './terrain.js';
+import {FOOTPRINTS,travel} from './terrain.js';
 
-const SOURCES={forest:'assets/terrain-verdant-v3.png',ember:'assets/terrain-ember-v3.png',structures:'assets/structures-v3.png',units:'assets/units-v3.png'};
+const SOURCES={forest:'assets/terrain-verdant-v4.png',ember:'assets/terrain-ember-v4.png',structures:'assets/structures-v3.png',units:'assets/units-v3.png'};
 const STRUCTURE_INDEX={core:0,mine:1,barracks:2,tower:3,ion:4,nest:5};
 // Actual atlas orientations, clockwise from screen north. Never mirror lighting.
 const MARINE_DIRECTION=[4,3,2,1,0,7,6,5];
@@ -11,7 +11,7 @@ export class Renderer {
   constructor(canvas,minimap){
     this.canvas=canvas;this.ctx=canvas.getContext('2d');this.minimap=minimap;
     this.images={};this.frames={};this.loaded=false;this.error=null;
-    this.workers=new Map();this.lastTime=0;this.lastView=null;
+    this.camera=null;this.workers=new Map();this.lastTime=0;this.lastView=null;
     this.ready=Promise.all(Object.entries(SOURCES).map(([key,src])=>new Promise((resolve,reject)=>{
       const img=new Image();img.onload=()=>{this.images[key]=img;resolve();};
       img.onerror=()=>reject(Error(`无法加载美术素材 ${src}`));img.src=src;
@@ -37,11 +37,19 @@ export class Renderer {
       this.frames[`${name}:${index}`]={body,shadow,width:body.width,height:body.height};
     }
   }
+  viewScale(){const box=this.canvas.getBoundingClientRect();return Math.max(box.width/960,box.height/640);}
+  setCamera(x,y){this.camera={x,y};}
+  pan(dx,dy){const p=this.viewGeometry();this.setCamera(p.cx+dx,p.cy+dy);}
+  viewGeometry(){
+    const box=this.canvas.getBoundingClientRect(),scale=this.viewScale(),halfX=box.width/scale/2,halfY=box.height/scale/2;
+    const desired=this.camera||{x:box.width/box.height<1.2?250:480,y:320},cx=Math.max(halfX,Math.min(960-halfX,desired.x)),cy=Math.max(halfY,Math.min(640-halfY,desired.y));
+    if(this.camera)this.camera={x:cx,y:cy};return {scale,cx,cy,ox:box.width/2-cx*scale,oy:box.height/2-cy*scale,halfX,halfY};
+  }
   prepare(){
     const box=this.canvas.getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1);
     const width=Math.round(box.width*dpr),height=Math.round(box.height*dpr);
     if(this.canvas.width!==width||this.canvas.height!==height){this.canvas.width=width;this.canvas.height=height;}
-    const scale=Math.max(width/960,height/640),ox=(width-960*scale)/2,oy=(height-640*scale)/2;
+    const view=this.viewGeometry(),scale=view.scale*dpr,ox=view.ox*dpr,oy=view.oy*dpr;
     this.ctx.setTransform(scale,0,0,scale,ox,oy);this.ctx.imageSmoothingEnabled=true;this.ctx.imageSmoothingQuality='high';return this.ctx;
   }
   dimensions(sheet,index,size,byHeight=false){
@@ -90,7 +98,6 @@ export class Renderer {
     c.drawImage(this.images[info.planet==='ember'?'ember':'forest'],0,0,960,640);
     const entities=[],shots=[];
     const add=(y,shadow,draw)=>entities.push({y,shadow,draw});
-    for(const rock of ROCKS)add(rock.y,()=>this.shadow('structures',6,rock.x,rock.y,rock.width,rock.ry*1.7),()=>this.body('structures',6,rock.x,rock.y,rock.width,rock.ry*1.7));
     for(const b of r.buildings){
       const p=SLOTS[b.slot],f=FOOTPRINTS[b.type],selected=selectedBuilding===b.slot;
       if(selected)this.ring(p.x,p.y,f.rx+6,f.ry+4,state.legions[b.owner].color,.85);
@@ -105,7 +112,7 @@ export class Renderer {
     }
     if(!this.workers.has(state.view))this.workers.set(state.view,Array.from({length:6},(_,i)=>({x:210+i*6,y:375+i*9,outbound:i%2===0,pause:i*.3,facing:2})));
     for(const [i,worker] of this.workers.get(state.view).entries()){
-      const oreY=[170,225,300,365,170,300][i],destination=worker.outbound?{x:81,y:oreY}:{x:198,y:386};
+      const oreY=[185,235,280,340,385,280][i],destination=worker.outbound?{x:81,y:oreY}:{x:198,y:386};
       worker.pause=Math.max(0,worker.pause-dt);
       if(!worker.pause){const distance=travel(worker,destination.x,destination.y,dt,29,r,SLOTS);if(distance<12){worker.outbound=!worker.outbound;worker.pause=1.3+i*.15;}}
       add(worker.y,()=>this.shadow('structures',7,worker.x,worker.y,26,0),()=>this.body('structures',7,worker.x,worker.y,26));
@@ -120,19 +127,20 @@ export class Renderer {
       if(t-enemy.shot<.3&&Math.floor(t*10)%3===0){const b=r.buildings.find(b=>(b.type==='tower'||b.type==='ion')&&Math.hypot(SLOTS[b.slot].x-enemy.x,SLOTS[b.slot].y-enemy.y)<(b.type==='ion'?420:280));if(b){const p=SLOTS[b.slot];shots.push([p.x+7,p.y-28,enemy.x,enemy.y-7,b.type==='ion'?'#8bbfdb':'#d4bd79']);}}
     }
     for(const l of state.legions.filter(l=>l.target===state.view)){
-      const count=Math.max(3,Math.ceil(l.strength/12.5)),index=MARINE_DIRECTION[l.facing??2],height=l.id===1?23:21;
-      for(let i=0;i<count;i++){
-        const p=formationPoint(l.x,l.y,(i%3-1)*15,Math.floor(i/3)*13-13,r,SLOTS),phase=Math.sin(t*13+i);
-        if(l.id===state.selected)this.ring(p.x,p.y,7,3.5,l.color,.65);
-        add(p.y,()=>this.shadow('units',index,p.x,p.y,height,0,true),()=>this.body('units',index,p.x,p.y+(l.moving?phase*.22:0),height,0,true));
+      for(const u of l.units){
+        const index=MARINE_DIRECTION[u.facing??2],height=l.id===1?23:21;
+        if(l.id===state.selected)this.ring(u.x,u.y,7,3.5,l.color,.55);
+        add(u.y,()=>this.shadow('units',index,u.x,u.y,height,0,true),()=>{
+          this.body('units',index,u.x,u.y+(u.moving?Math.sin(t*15+u.id)*.32:0),height,0,true);
+          if(u.hp<u.max*.98){c.fillStyle='#131a13';c.fillRect(u.x-8,u.y-height-3,16,2);c.fillStyle=u.retreat?'#c78b62':'#92b77e';c.fillRect(u.x-8,u.y-height-3,16*u.hp/u.max,2);}
+        });
+        if(t-u.shotAt<.1)shots.push([u.x+4,u.y-12,u.shotX,u.shotY-10,l.id===2?'#aec3d2':'#e1cc95']);
       }
-      const target=l.goal==='guard'?r.raiders[0]:r.nests.find(n=>n.hp>0);
-      if(t-l.shots<.15&&target&&Math.floor(t*11+l.id)%3===0)shots.push([l.x+7,l.y-11,target.x-12,target.y-9,l.id===2?'#a9bfdf':'#e9d49b']);
     }
+    for(const n of r.nests)if(n.shotAt&&t-n.shotAt<.16)shots.push([n.x,n.y-28,n.shotX,n.shotY-10,'#a5ae66',1.4]);
     for(const entity of entities)entity.shadow();
     entities.sort((a,b)=>a.y-b.y).forEach(entity=>entity.draw());
     for(const shot of shots)this.laser(...shot);
-    for(const l of state.legions.filter(l=>l.target===state.view))this.label(l.id===state.selected?`${l.symbol} ${l.name}`:l.symbol,l.x,l.y-39,l.color,l.id===state.selected?11:10);
     if(r.shield>0){
       c.save();const g=c.createRadialGradient(155,320,30,155,320,143);g.addColorStop(0,'#8ac8d000');g.addColorStop(.9,'#8ac8d00b');g.addColorStop(1,'#91bfc84c');c.fillStyle=g;c.beginPath();c.ellipse(155,320,143,108,0,0,Math.PI*2);c.fill();c.restore();
     }
@@ -151,10 +159,11 @@ export class Renderer {
     c.drawImage(this.images[info.planet==='ember'?'ember':'forest'],0,0,w,h);c.fillStyle='#07101444';c.fillRect(0,0,w,h);
     for(const b of r.buildings){const p=SLOTS[b.slot];c.fillStyle=state.legions[b.owner].color;c.fillRect(p.x/960*w-2,p.y/640*h-2,4,4);}
     for(const n of r.nests)if(n.hp>0){c.fillStyle='#d7765f';c.fillRect(n.x/960*w-2,n.y/640*h-2,4,4);}
-    for(const l of state.legions)if(l.target===state.view){c.fillStyle=l.color;c.fillRect(l.x/960*w-1,l.y/640*h-1,3,3);}
+    for(const l of state.legions)if(l.target===state.view){c.fillStyle=l.color;for(const u of l.units)c.fillRect(u.x/960*w-1,u.y/640*h-1,2,2);}
+    const view=this.viewGeometry();c.strokeStyle='#e2dfb7';c.lineWidth=.7;c.strokeRect((view.cx-view.halfX)/960*w,(view.cy-view.halfY)/640*h,view.halfX*2/960*w,view.halfY*2/640*h);
   }
   hit(clientX,clientY,state){
-    if(!this.loaded)return null;const r=this.canvas.getBoundingClientRect(),scale=Math.max(r.width/960,r.height/640),ox=(r.width-960*scale)/2,oy=(r.height-640*scale)/2,x=(clientX-r.left-ox)/scale,y=(clientY-r.top-oy)/scale;
+    if(!this.loaded)return null;const r=this.canvas.getBoundingClientRect(),{scale,ox,oy}=this.viewGeometry(),x=(clientX-r.left-ox)/scale,y=(clientY-r.top-oy)/scale;
     return [...state.regions[state.view].buildings].sort((a,b)=>SLOTS[b.slot].y-SLOTS[a.slot].y).find(b=>{
       const p=SLOTS[b.slot],f=FOOTPRINTS[b.type],{h}=this.dimensions('structures',STRUCTURE_INDEX[b.type],f.width);
       return Math.abs(p.x-x)<f.width/2&&y>p.y+f.ry*.85-h&&y<p.y+f.ry*.85;
