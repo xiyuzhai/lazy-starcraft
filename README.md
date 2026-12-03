@@ -1,6 +1,8 @@
 # Lazy Starcraft
 
-一个以持续积累（accumulate）为长期成长方向，结合塔防（tower defense）、英雄技能（hero skills）和军团分派（legion assignment）的游戏构想。自动化采用目标导向执行（goal-oriented execution），由智能规则引擎（smart rule-based engine）支持。
+一个以征服世界、征服各个星球为目标，以持续积累（accumulate）为长期成长方向的 PVE 游戏构想。内容核心是“堆料”：每个星球都要有丰富的特色。
+
+玩法结合塔防（tower defense）、英雄技能（hero skills）和军团分派（legion assignment）。这里的塔防强调非对称 PVE 与省心的基地防御：少量防御建筑就能应对很多侵袭，建筑支持自动升级，英雄技能提供辅助。自动化采用目标导向执行（goal-oriented execution），由智能规则引擎（smart rule-based engine）支持。
 
 宏观参考《Lazy Galaxy》，主基地和外出任务参考《星际争霸 2》战役。玩家通过下属军团进行多线指挥，地图内的操作大幅简化。
 
