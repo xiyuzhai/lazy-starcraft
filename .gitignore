@@ -1,0 +1,6 @@
+/native/target/
+/native/.runtime/
+/native/bundle/
+.DS_Store
+/native/verification/*.log
+/native/verification/*-debug.json

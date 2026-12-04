@@ -6,6 +6,10 @@
 
 ## 运行
 
+当前开发入口为本地 Rust / Bevy 原生版：运行 `./run-native.command`，打开 `native/bundle/Lazy Starcraft.app`。开发期间全部声音强制为 0，音量按钮和旧存档不能解除。构建、操作和独立存档说明见 [原生开发版](native/README.md)，当前限制见 [原生核验记录](native/verification/README.md)。
+
+以下是保留的 V6 网页原型运行说明，不再作为当前交付入口：
+
 需要 Node.js，无第三方依赖。
 
 ```sh
@@ -13,12 +17,13 @@ cd prototype
 npm start
 ```
 
-打开 <http://127.0.0.1:4317/>。`Tab` 打开宏观地图，`1/2/3` 选军团，`A` 后点击区域规划进攻，再 `Tab` 返回战场；战场内的命令可以在主地图或小地图选点。选择建筑后在地图放置。顶部 `♫` 开关配乐。
+打开 <http://127.0.0.1:4317/>。`Tab` 打开宏观地图，`1/2/3` 选军团，`A` 后点击区域规划进攻，再 `Tab` 返回战场；战场内的命令可以在主地图或小地图选点。选择建筑后在地图放置。旧版音频入口同样已强制静音。
 
 进度保存在当前浏览器，旧存档保留并迁移。宏观和手动暂停都会停止模拟；以暂停状态退出不会补算离线收益。
 
 ## 设计与落实
 
+- [原生版落实表](docs/implementation-native.md)：本地运行、寻路修复、交互核验和仍待完成的项目。
 - [近期意见落实表](docs/implementation-v6.md)：采用的最终决定、对应实现和验收状态。
 - [质量标准](docs/quality-criteria.md)：从用户批评中形成的交付要求。
 - [设计目标](docs/design-goals.md)、[设计方向](docs/design-outline.md)、[当前原型取舍](docs/prototype-decisions.md)。

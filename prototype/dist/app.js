@@ -2,10 +2,11 @@ import {PLANETS,REGIONS,BUILDINGS,SKILLS,GOALS,TECHNOLOGIES,freshState,restore,s
 import {HOME,basePosition} from './geometry.js';
 import {CAPTAINS,armyMembers} from './strategy.js';
 import {Renderer} from './render.js';
-import {Soundscape} from './audio.js';
+import {Soundscape,DEVELOPMENT_AUDIO_MUTED} from './audio.js';
 import {CommandInput} from './controls.js';
 const $=id=>document.getElementById(id),loaded=restore();let state=loaded.state,selectedBuilding=null,last=performance.now(),uiClock=0,saveClock=0,toastTimer,selectionKey='',lastBattleSoundId=0,saveBlocked=!!loaded.warning;
 const renderer=new Renderer($('battlefield'),$('minimap')),audio=new Soundscape(),input=new CommandInput(()=>state);
+if(DEVELOPMENT_AUDIO_MUTED){for(const id of ['music-button','music-volume','sfx-toggle']){$(id).disabled=true;$(id).title='开发期间静音';}$('music-button').setAttribute('aria-label','开发期间静音');$('music-volume').value=0;$('music-volume-value').textContent='0%';$('sfx-toggle').checked=false;}
 const format=n=>n>=10000?(n/1000).toFixed(1)+'k':Math.floor(n).toLocaleString('en-US'),legionName=l=>l.symbol+' 军团';
 function toast(text){$('toast').textContent=text;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,2300);}
 function persist(){if(!saveBlocked&&!save(state))toast('无法保存进度');}

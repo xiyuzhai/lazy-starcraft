@@ -1,0 +1,22 @@
+[package]
+name = "lazy-starcraft"
+version = "0.2.0"
+edition = "2024"
+rust-version = "1.89"
+
+[dependencies]
+bevy = { version = "=0.18.1", default-features = false, features = ["2d", "wav", "serialize"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+image = { version = "0.25", default-features = false, features = ["png"] }
+
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
