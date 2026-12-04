@@ -1,0 +1,97 @@
+{
+  "results": [
+    {
+      "name": "SC1 body extents and separate build footprints",
+      "pass": true,
+      "ms": 1
+    },
+    {
+      "name": "Construction preview, cancellation, occupancy and confirmed cost",
+      "pass": true,
+      "ms": 6
+    },
+    {
+      "name": "Armed attack does not execute until target confirmation; cancellation is inert",
+      "pass": true,
+      "ms": 1
+    },
+    {
+      "name": "Round-robin orders, no ownership, real barracks exit, no implicit production",
+      "pass": true,
+      "ms": 4
+    },
+    {
+      "name": "Multiple barracks cannot duplicate a hero or overfill a legion",
+      "pass": true,
+      "ms": 4
+    },
+    {
+      "name": "Moving a legion cancels/refunds its old-region order; empty requests are skipped",
+      "pass": true,
+      "ms": 1
+    },
+    {
+      "name": "Macro freezes every simulation field and executes planned destinations on return",
+      "pass": true,
+      "ms": 1
+    },
+    {
+      "name": "Free basic upgrades, charged special upgrades, automatic costs, technology completion",
+      "pass": true,
+      "ms": 751
+    },
+    {
+      "name": "Conquest retains territory and adds no buildings",
+      "pass": true,
+      "ms": 460
+    },
+    {
+      "name": "Distinct captain policies influence execution",
+      "pass": true,
+      "ms": 0
+    },
+    {
+      "name": "V1 migration preserves resources, territories and buildings; removes ownership",
+      "pass": true,
+      "ms": 1
+    },
+    {
+      "name": "Paused and macro saves earn no offline time; corrupt saves are not overwritten",
+      "pass": true,
+      "ms": 2
+    },
+    {
+      "name": "Resting army has no movement or pose jitter; fixed workers stay fixed in number",
+      "pass": true,
+      "ms": 528
+    },
+    {
+      "name": "Finite turn rate and stationary direction hysteresis",
+      "pass": true,
+      "ms": 0
+    },
+    {
+      "name": "Idle defense work is independent of thousands of far-away buildings",
+      "pass": true,
+      "ms": 16
+    },
+    {
+      "name": "Three legions navigate, fight and conquer without body overlap or terrain penetration",
+      "pass": true,
+      "ms": 5983
+    }
+  ],
+  "metrics": {
+    "restingDrift": 0,
+    "idleTowers": 3000,
+    "idleTowerCandidates": 0,
+    "battle": {
+      "seconds": 180,
+      "ms": 5982,
+      "maxStepMs": 10,
+      "overlaps": 0,
+      "terrainErrors": 0,
+      "capture": 100
+    }
+  }
+}

@@ -1,22 +1,23 @@
-import {SLOTS,NESTS,BUILDINGS,regionInfo} from './game.js';
-import {FOOTPRINTS,travel} from './terrain.js';
+import {BUILDINGS,regionInfo} from './game.js';
+import {WORLD,HOME,NESTS,FOOTPRINTS,buildBounds,bounds,overlaps,basePosition} from './geometry.js';
+import {armyMembers} from './strategy.js';
+import {staticIndex} from './terrain.js';
 import {SpriteAtlas} from './sprites.js';
 
-const SOURCES={forest:'assets/terrain-verdant-v4.png',ember:'assets/terrain-ember-v4.png',structures:'assets/structures-v3.png',units:'assets/units-v3.png',walk:'assets/infantry-actions-v5.png',fire:'assets/infantry-fire-v5.png',creature:'assets/creature-actions-v5.png',death:'assets/infantry-death-source-v5.png',worker:'assets/worker-directions-v5.png',fx:'assets/weapon-fx-v5.png'};
+const SOURCES={forest:'assets/terrain-verdant-v6.png',ember:'assets/terrain-ember-v6.png',structures:'assets/structures-v3.png',units:'assets/units-v3.png',walk:'assets/infantry-actions-v5.png',fire:'assets/infantry-fire-v5.png',creature:'assets/creature-actions-v5.png',death:'assets/infantry-death-source-v5.png',worker:'assets/worker-directions-v5.png',fx:'assets/weapon-fx-v5.png',hero0:'assets/hero-assault-v6.png',hero1:'assets/hero-bastion-v6.png',hero2:'assets/hero-scout-v6.png'};
 const STRUCTURE_INDEX={core:0,mine:1,barracks:2,tower:3,ion:4,nest:5};
 // Actual atlas orientations, clockwise from screen north. Never mirror lighting.
-const MARINE_DIRECTION=[4,3,2,1,0,7,6,5];
 const STRUCTURE_COLUMNS=[[0,416],[416,368],[784,400],[1184,352]];
 
 export class Renderer {
   constructor(canvas,minimap){
     this.canvas=canvas;this.ctx=canvas.getContext('2d');this.minimap=minimap;
     this.images={};this.frames={};this.loaded=false;this.error=null;
-    this.camera=null;this.workers=new Map();this.lastTime=0;this.lastView=null;
+    this.camera=null;
     this.ready=Promise.all(Object.entries(SOURCES).map(([key,src])=>new Promise((resolve,reject)=>{
       const img=new Image();img.onload=()=>{this.images[key]=img;resolve();};
       img.onerror=()=>reject(Error(`无法加载美术素材 ${src}`));img.src=src;
-    }))).then(()=>{this.prepareAtlas('structures',8);this.prepareAtlas('units',16);this.atlases={walk:new SpriteAtlas(this.images.walk,8,8),fire:new SpriteAtlas(this.images.fire,4,8),creature:new SpriteAtlas(this.images.creature,8,8),death:new SpriteAtlas(this.images.death,8,8,{deathColumn:7}),fx:new SpriteAtlas(this.images.fx,8,4,{ground:false})};this.prepareWorker();this.loaded=true;}).catch(e=>this.error=e.message);
+    }))).then(()=>{this.prepareAtlas('structures',8);this.prepareAtlas('units',16);this.atlases={walk:new SpriteAtlas(this.images.walk,8,8),fire:new SpriteAtlas(this.images.fire,4,8),creature:new SpriteAtlas(this.images.creature,8,8),death:new SpriteAtlas(this.images.death,8,8,{deathColumn:7}),fx:new SpriteAtlas(this.images.fx,8,4,{ground:false})};this.heroAtlases=[0,1,2].map(i=>new SpriteAtlas(this.images['hero'+i],8,8));this.prepareWorker();this.loaded=true;}).catch(e=>this.error=e.message);
   }
   prepareAtlas(name,count){
     const image=this.images[name],rows=name==='units'?4:2,cw=image.width/4,ch=image.height/rows;
@@ -38,14 +39,13 @@ export class Renderer {
       this.frames[`${name}:${index}`]={body,shadow,width:body.width,height:body.height};
     }
   }
-  viewScale(){const box=this.canvas.getBoundingClientRect();return Math.max(box.width/960,box.height/640)*(this.zoom||1);}
+  viewScale(){const box=this.canvas.getBoundingClientRect();return Math.max(.65,Math.min(1.6,box.height/640))*(this.zoom||1);}
   setCamera(x,y){this.camera={x,y};}
   pan(dx,dy){const p=this.viewGeometry();this.setCamera(p.cx+dx,p.cy+dy);}
-  viewGeometry(){
-    const box=this.canvas.getBoundingClientRect(),scale=this.viewScale(),halfX=box.width/scale/2,halfY=box.height/scale/2;
-    const desired=this.camera||{x:box.width/box.height<1.2?250:480,y:320},cx=Math.max(halfX,Math.min(960-halfX,desired.x)),cy=Math.max(halfY,Math.min(640-halfY,desired.y));
-    if(this.camera)this.camera={x:cx,y:cy};return {scale,cx,cy,ox:box.width/2-cx*scale,oy:box.height/2-cy*scale,halfX,halfY};
-  }
+  viewGeometry(){const box=this.canvas.getBoundingClientRect(),scale=this.viewScale(),halfX=box.width/scale/2,halfY=box.height/scale/2,desired=this.camera||{x:HOME.x+180,y:HOME.y+80},cx=Math.max(halfX,Math.min(WORLD.width-halfX,desired.x)),cy=Math.max(halfY,Math.min(WORLD.height-halfY,desired.y));return {scale,cx,cy,ox:box.width/2-cx*scale,oy:box.height/2-cy*scale,halfX,halfY};}
+  screenToWorld(x,y){const r=this.canvas.getBoundingClientRect(),v=this.viewGeometry();return{x:Math.max(0,Math.min(WORLD.width,(x-r.left-v.ox)/v.scale)),y:Math.max(0,Math.min(WORLD.height,(y-r.top-v.oy)/v.scale))};}
+  miniToWorld(x,y){const r=this.minimap.getBoundingClientRect();return{x:Math.max(0,Math.min(WORLD.width,(x-r.left)/r.width*WORLD.width)),y:Math.max(0,Math.min(WORLD.height,(y-r.top)/r.height*WORLD.height))};}
+  zoomAt(factor,x,y){const p=this.screenToWorld(x,y);this.zoom=Math.max(.6,Math.min(2.4,(this.zoom||1)*factor));const q=this.screenToWorld(x,y),v=this.viewGeometry();this.setCamera(v.cx+p.x-q.x,v.cy+p.y-q.y);}
   prepare(){
     const box=this.canvas.getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1);
     const width=Math.round(box.width*dpr),height=Math.round(box.height*dpr);
@@ -92,7 +92,8 @@ export class Renderer {
   contact(x,y,width=13){const c=this.ctx;c.save();c.translate(x,y);c.scale(1,.4);const g=c.createRadialGradient(0,0,1,0,0,width/2);g.addColorStop(0,'#05080788');g.addColorStop(1,'#05080700');c.fillStyle=g;c.beginPath();c.arc(0,0,width/2,0,Math.PI*2);c.fill();c.restore();}
   actor(u,t,kind='infantry',height=27){
     const direction=u.facing??2,moving=u.moving||u.turning||u.settle>0;
-    let atlas=this.atlases[kind==='creature'?'creature':'walk'],column=moving?1+Math.floor((u.gait||0)*6)%6:0;
+    let atlas=kind==='hero'?this.heroAtlases[u.heroType]:this.atlases[kind==='creature'?'creature':'walk'],column=moving?1+Math.floor((u.gait||0)*6)%6:0;
+    if(kind==='hero'&&!moving&&u.mode==='交战')column=7;
     if(kind==='infantry'&&!moving&&u.mode==='交战'&&u.aimTime>.1){atlas=this.atlases.fire;const age=t-(u.shotAt??-10);column=age<.09?1:age<.17?2:0;}
     if(kind==='infantry'&&t-(u.hitAt??-10)<.14){atlas=this.atlases.fire;column=3;}
     if(kind==='creature'&&t-(u.shotAt??-10)<.2)column=7;
@@ -114,80 +115,33 @@ export class Renderer {
     const config={muzzle:[0,e.kind==='rifle'?12:20,e.angle||0],impact:[1,20,0],organicHit:[2,22,0],acidHit:[2,27,0],ionHit:[1,30,0],explosion:[3,42,0]};
     if(config[e.type]){const [row,size,angle]=config[e.type];this.atlases.fx.effect(c,row,frame,e.x,e.y,size,angle,1-progress*.5);}
   }
-  building(b,state,selected){
-    const c=this.ctx,p=SLOTS[b.slot],foot=FOOTPRINTS[b.type],owner=state.legions[b.owner],index=STRUCTURE_INDEX[b.type];
-    this.body('structures',index,p.x,p.y,foot.width,foot.ry*1.7);
-    if(selected)this.label(`${BUILDINGS[b.type].name} · ${owner.symbol}`,p.x,p.y+foot.ry+13,owner.color,11);
-    if(b.type==='barracks'&&state.time-(b.producedAt??-10)<.7){c.save();c.globalAlpha=.3;this.atlases.fx.effect(c,0,5,p.x+39,p.y+20,19);c.restore();}
-    if(selected||b.type==='core'){
-      const c=this.ctx,w=foot.rx*1.6,hp=b.type==='core'?state.regions[state.view].hp/800:1;
-      if(selected||hp<.99){c.fillStyle='#090e12';c.fillRect(p.x-w/2,p.y+foot.ry+4,w,3);c.fillStyle=hp>.4?'#73a777':'#bd664b';c.fillRect(p.x-w/2,p.y+foot.ry+4,w*hp,3);}
+  building(b,state,selected){const c=this.ctx,f=FOOTPRINTS[b.type];this.body('structures',STRUCTURE_INDEX[b.type],b.x,b.y,f.width,f.ry*1.2);if(selected)this.label(BUILDINGS[b.type].name,b.x,b.y+f.ry+14,'#c8d3c2',11);if(b.type==='barracks'&&state.time-(b.producedAt??-10)<.7)this.atlases.fx.effect(c,0,5,b.x+56,b.y+32,18);}
+  draw(state,selectedBuilding=null,interaction=null){
+    const c=this.prepare(),r=state.regions[state.view],info=regionInfo(state.view),t=state.time,v=this.viewGeometry();
+    if(!this.loaded){c.fillStyle='#11191d';c.fillRect(0,0,WORLD.width,WORLD.height);return;}
+    const visible={x0:v.cx-v.halfX-160,y0:v.cy-v.halfY-160,x1:v.cx+v.halfX+160,y1:v.cy+v.halfY+160};
+    const terrain=this.images[info.planet==='ember'?'ember':'forest'];c.drawImage(terrain,0,0,WORLD.width,WORLD.height);
+    const entities=[],add=(y,shadow,draw)=>entities.push({y,shadow,draw}),shown=staticIndex(r).index.query(visible).filter(b=>overlaps(bounds(b,120),visible));this.visibleBuildings=shown.length;
+    for(const b of shown){const f=FOOTPRINTS[b.type];if(b.type==='nest'){const n=r.nests.find(n=>n.id===b.id);if(!n||n.hp<=0)continue;add(b.y,()=>this.shadow('structures',5,b.x,b.y,f.width,f.ry*1.2),()=>{this.body('structures',5,b.x,b.y,f.width,f.ry*1.2);if(n.hp<n.max){c.fillStyle='#211711';c.fillRect(b.x-25,b.y+39,50,3);c.fillStyle='#ba8062';c.fillRect(b.x-25,b.y+39,50*n.hp/n.max,3);}});continue;}
+      const selected=b.id===selectedBuilding||b.id===this.hovered;if(selected)this.ring(b.x,b.y,f.rx+6,f.ry+4,'#c8d3c2',.8);add(b.y,()=>this.shadow('structures',STRUCTURE_INDEX[b.type],b.x,b.y,f.width,f.ry*1.2),()=>this.building(b,state,selected));
     }
+    for(const worker of r.workers||[]){if(!overlaps(bounds(worker,35),visible))continue;add(worker.y,()=>this.contact(worker.x,worker.y,23),()=>{const f=this.workerFrames[worker.facing??2],scale=30/Math.max(f.w,f.h);c.drawImage(f.canvas,f.x0,f.y0,f.w,f.h,worker.x-f.w*scale/2,worker.y-f.h*scale+5,f.w*scale,f.h*scale);});}
+    for(const enemy of r.raiders){if(!overlaps(bounds(enemy,35),visible))continue;add(enemy.y,()=>this.contact(enemy.x,enemy.y,19),()=>this.actor(enemy,t,'creature',25));}
+    for(const l of state.legions.filter(l=>l.target===state.view))for(const u of armyMembers(l)){if(!overlaps(bounds(u,40),visible))continue;if(l.id===state.selected)this.ring(u.x,u.y,u.kind==='hero'?12:8,u.kind==='hero'?8:5,l.color,.55);add(u.y,()=>this.contact(u.x,u.y,u.kind==='hero'?24:17),()=>{this.actor(u,t,u.kind,u.kind==='hero'?35:27);if(u.kind==='hero'){this.label(l.symbol,u.x,u.y-39,l.color,10);if(u.hp<u.max){c.fillStyle='#131a17';c.fillRect(u.x-15,u.y-34,30,2);c.fillStyle=l.color;c.fillRect(u.x-15,u.y-34,30*u.hp/u.max,2);}}});}
+    for(const e of r.effects.filter(e=>e.type==='casualty'))if(e.x>visible.x0&&e.x<visible.x1&&e.y>visible.y0&&e.y<visible.y1)add(e.y,()=>{},()=>this.effect(e));
+    entities.forEach(e=>e.shadow());entities.sort((a,b)=>a.y-b.y).forEach(e=>e.draw());for(const p of r.projectiles)c.save(),this.projectile(p),c.restore();for(const e of r.effects)if(e.type!=='casualty')this.effect(e);
+    if(r.shield>0){const p=basePosition(r);this.ring(p.x,p.y,160,110,'#91bfc8',.35);}
+    for(const e of r.effects)if(e.type==='strike')for(const n of r.nests){const p=1-e.life/1.3;this.atlases.fx.effect(c,3,Math.min(7,Math.floor(p*8)),n.x,n.y-15,110,0,1-p*.5);}
+    const l=state.legions[state.selected],order=l.planned||l.order;if(l.target===state.view&&order?.point)this.targetMarker(order.point,l.color,16);
+    if(interaction?.point){if(interaction.kind==='build'){const p=interaction.point,f=FOOTPRINTS[interaction.type],rect=buildBounds(interaction.type,p);c.save();c.globalAlpha=.62;this.body('structures',STRUCTURE_INDEX[interaction.type],p.x,p.y,f.width,f.ry*1.2);c.restore();c.save();c.strokeStyle=interaction.error?'#d98a70':'#9ccd98';c.fillStyle=interaction.error?'#c7654b20':'#9ccd9815';c.lineWidth=1.3;c.fillRect(rect.x0,rect.y0,rect.x1-rect.x0,rect.y1-rect.y0);c.strokeRect(rect.x0,rect.y0,rect.x1-rect.x0,rect.y1-rect.y0);c.restore();}else this.targetMarker(interaction.point,'#e4b27d',20);}
+    this.drawMini(state,interaction);
   }
-  draw(state,selectedBuilding=null){
-    const c=this.prepare(),info=regionInfo(state.view),r=state.regions[state.view],t=state.time;
-    if(!this.loaded){c.fillStyle='#11191d';c.fillRect(0,0,960,640);c.fillStyle='#c4cbb8';c.font='16px system-ui';c.textAlign='center';c.fillText(this.error||'正在准备远征地貌…',480,320);return;}
-    const dt=this.lastView===state.view?Math.min(.12,Math.max(0,t-this.lastTime)):0;this.lastTime=t;this.lastView=state.view;
-    c.drawImage(this.images[info.planet==='ember'?'ember':'forest'],0,0,960,640);
-    const entities=[];
-    const add=(y,shadow,draw)=>entities.push({y,shadow,draw});
-    for(const b of r.buildings){
-      const p=SLOTS[b.slot],f=FOOTPRINTS[b.type],selected=selectedBuilding===b.slot||this.hovered===b.slot;
-      if(selected)this.ring(p.x,p.y,f.rx+6,f.ry+4,state.legions[b.owner].color,.85);
-      add(p.y,()=>this.shadow('structures',STRUCTURE_INDEX[b.type],p.x,p.y,f.width,f.ry*1.7),()=>this.building(b,state,selected));
-    }
-    for(const n of r.nests){
-      if(n.hp<=0)continue;const f=FOOTPRINTS.nest;
-      add(n.y,()=>this.shadow('structures',5,n.x,n.y,f.width,f.ry*1.7),()=>{
-        this.body('structures',5,n.x,n.y,f.width,f.ry*1.7);
-        if(n.hp<n.max){c.fillStyle='#1c1114';c.fillRect(n.x-26,n.y+31,52,3);c.fillStyle='#aa795b';c.fillRect(n.x-26,n.y+31,52*n.hp/n.max,3);}
-      });
-    }
-    if(!this.workers.has(state.view))this.workers.set(state.view,Array.from({length:6},(_,i)=>({kind:'worker',x:210+i*6,y:375+i*9,outbound:i%2===0,pause:i*.3,facing:2,gait:i*.13})));
-    for(const [i,worker] of this.workers.get(state.view).entries()){
-      const oreY=[185,235,280,340,385,280][i],destination=worker.outbound?{x:81,y:oreY}:{x:198,y:386};
-      worker.pause=Math.max(0,worker.pause-dt);
-      if(!worker.pause){const distance=travel(worker,destination.x,destination.y,dt,29,r,SLOTS);if(distance<12){worker.outbound=!worker.outbound;worker.pause=1.3+i*.15;}}
-      if(worker.pause>0){worker.moving=false;worker.turning=false;}
-      add(worker.y,()=>this.contact(worker.x,worker.y,23),()=>{const f=this.workerFrames[worker.facing??2],scale=30/Math.max(f.w,f.h);c.drawImage(f.canvas,f.x0,f.y0,f.w,f.h,worker.x-f.w*scale/2,worker.y-f.h*scale+5,f.w*scale,f.h*scale);});
-      if(worker.moving)this.atlases.fx.effect(c,1,5+Math.floor((worker.gait||0)*4)%3,worker.x-Math.sin(worker.angle||0)*11,worker.y+Math.cos(worker.angle||0)*8,16,0,.14);
-      if(worker.pause>.4&&!worker.outbound&&Math.floor(t*9+i)%3===0){c.fillStyle='#e4bc6a';c.fillRect(worker.x-9,worker.y-3,1.5,1.5);}
-    }
-    for(const enemy of r.raiders){
-      const height=enemy.max>65?27:23;
-      add(enemy.y,()=>this.contact(enemy.x,enemy.y,19),()=>this.actor(enemy,t,'creature',height));
-    }
-    for(const l of state.legions.filter(l=>l.target===state.view))for(const u of l.units){
-      if(l.id===state.selected)this.ring(u.x,u.y,6,3,l.color,.38);
-      add(u.y,()=>this.contact(u.x,u.y,12),()=>this.actor(u,t,'infantry',l.id===1?28:26));
-    }
-    for(const e of r.effects.filter(e=>e.type==='casualty'))add(e.y,()=>{},()=>this.effect(e));
-    for(const entity of entities)entity.shadow();
-    entities.sort((a,b)=>a.y-b.y).forEach(entity=>entity.draw());
-    for(const p of r.projectiles||[])this.projectile(p);
-    for(const e of r.effects)if(e.type!=='casualty')this.effect(e);
-    if(r.shield>0){
-      c.save();const g=c.createRadialGradient(155,320,30,155,320,143);g.addColorStop(0,'#8ac8d000');g.addColorStop(.9,'#8ac8d00b');g.addColorStop(1,'#91bfc84c');c.fillStyle=g;c.beginPath();c.ellipse(155,320,143,108,0,0,Math.PI*2);c.fill();c.restore();
-    }
-    for(const effect of r.effects){
-      if(effect.type==='strike')for(const n of NESTS){const p=1-effect.life/1.3;this.atlases.fx.effect(c,3,Math.min(7,Math.floor(p*8)),n.x,n.y-15,110,0,1-p*.5);}
-      if(effect.type==='capture')this.ring(effect.x,effect.y,(3-effect.life)*150,(3-effect.life)*65,'#aacb9b',effect.life/3);
-    }
-    this.drawMini(state);
+  targetMarker(p,color,size){const c=this.ctx;c.save();c.strokeStyle=color;c.lineWidth=1.2;for(const [x,y] of [[-1,-1],[1,-1],[-1,1],[1,1]]){c.beginPath();c.moveTo(p.x+x*size,p.y+y*(size-6));c.lineTo(p.x+x*size,p.y+y*size);c.lineTo(p.x+x*(size-6),p.y+y*size);c.stroke();}c.restore();}
+  drawMini(state,interaction){if(!this.minimap||!this.loaded)return;const c=this.minimap.getContext('2d'),r=state.regions[state.view],w=this.minimap.width,h=this.minimap.height;const key=state.view+':'+r.geometryRevision;if(this.miniKey!==key){this.miniKey=key;this.miniBase=document.createElement('canvas');this.miniBase.width=w;this.miniBase.height=h;const m=this.miniBase.getContext('2d');m.drawImage(this.images[r.terrain==='ember'?'ember':'forest'],0,0,w,h);m.fillStyle='#0a101b33';m.fillRect(0,0,w,h);m.fillStyle='#b9c2b0';for(const b of r.buildings)m.fillRect(b.x/WORLD.width*w-1,b.y/WORLD.height*h-1,2,2);}
+    c.drawImage(this.miniBase,0,0);c.fillStyle='#d28567';for(const n of r.nests)if(n.hp>0)c.fillRect(n.x/WORLD.width*w-2,n.y/WORLD.height*h-2,4,4);for(const e of r.raiders)c.fillRect(e.x/WORLD.width*w-1,e.y/WORLD.height*h-1,2,2);
+    for(const l of state.legions)if(l.target===state.view){c.fillStyle=l.color;for(const u of armyMembers(l))c.fillRect(u.x/WORLD.width*w-1,u.y/WORLD.height*h-1,2,2);const p=l.order?.point;if(p){c.strokeStyle=l.color;c.strokeRect(p.x/WORLD.width*w-3,p.y/WORLD.height*h-3,6,6);}}
+    const v=this.viewGeometry();c.strokeStyle='#e2dfb7';c.lineWidth=.8;c.strokeRect((v.cx-v.halfX)/WORLD.width*w,(v.cy-v.halfY)/WORLD.height*h,v.halfX*2/WORLD.width*w,v.halfY*2/WORLD.height*h);
   }
-  drawMini(state){
-    if(!this.minimap||!this.loaded)return;const c=this.minimap.getContext('2d'),info=regionInfo(state.view),r=state.regions[state.view],w=this.minimap.width,h=this.minimap.height;
-    c.drawImage(this.images[info.planet==='ember'?'ember':'forest'],0,0,w,h);c.fillStyle='#07101444';c.fillRect(0,0,w,h);
-    for(const b of r.buildings){const p=SLOTS[b.slot];c.fillStyle=state.legions[b.owner].color;c.fillRect(p.x/960*w-2,p.y/640*h-2,4,4);}
-    for(const n of r.nests)if(n.hp>0){c.fillStyle='#d7765f';c.fillRect(n.x/960*w-2,n.y/640*h-2,4,4);}
-    for(const l of state.legions)if(l.target===state.view){c.fillStyle=l.color;for(const u of l.units)c.fillRect(u.x/960*w-1,u.y/640*h-1,2,2);}
-    const view=this.viewGeometry();c.strokeStyle='#e2dfb7';c.lineWidth=.7;c.strokeRect((view.cx-view.halfX)/960*w,(view.cy-view.halfY)/640*h,view.halfX*2/960*w,view.halfY*2/640*h);
-  }
-  hit(clientX,clientY,state){
-    if(!this.loaded)return null;const r=this.canvas.getBoundingClientRect(),{scale,ox,oy}=this.viewGeometry(),x=(clientX-r.left-ox)/scale,y=(clientY-r.top-oy)/scale;
-    return [...state.regions[state.view].buildings].sort((a,b)=>SLOTS[b.slot].y-SLOTS[a.slot].y).find(b=>{
-      const p=SLOTS[b.slot],f=FOOTPRINTS[b.type],{h}=this.dimensions('structures',STRUCTURE_INDEX[b.type],f.width);
-      return Math.abs(p.x-x)<f.width/2&&y>p.y+f.ry*.85-h&&y<p.y+f.ry*.85;
-    })?.slot??null;
-  }
+  hit(clientX,clientY,state){if(!this.loaded)return null;const p=this.screenToWorld(clientX,clientY);return staticIndex(state.regions[state.view]).index.near(p.x,p.y,160).filter(b=>b.type!=='nest').sort((a,b)=>b.y-a.y).find(b=>{const f=FOOTPRINTS[b.type],{h}=this.dimensions('structures',STRUCTURE_INDEX[b.type],f.width);return Math.abs(b.x-p.x)<f.width/2&&p.y>b.y+f.ry*.6-h&&p.y<b.y+f.ry*.6;})?.id??null;}
+  targetAt(p,state){const r=state.regions[state.view],enemy=r.raiders.find(e=>Math.hypot(e.x-p.x,e.y-p.y)<28);if(enemy)return{point:{x:enemy.x,y:enemy.y},targetId:enemy.id};const nestIndex=r.nests.findIndex(n=>n.hp>0&&Math.abs(n.x-p.x)<60&&Math.abs(n.y-p.y)<50);return nestIndex>=0?{point:{x:r.nests[nestIndex].x,y:r.nests[nestIndex].y},nestIndex}:{point:p};}
 }
