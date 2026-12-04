@@ -8,28 +8,21 @@
     <div class="resources"><span id="ore-resource" title="合金"><i class="ore-icon">◆</i><b id="ore">200</b></span><span id="crystal-resource" title="晶体"><i class="crystal-icon">⬡</i><b id="crystal">45</b></span></div>
     <button id="music-button" class="icon-button" aria-label="开启配乐" title="配乐" aria-pressed="false">♫</button><button id="pause-button" class="icon-button" aria-label="暂停" title="暂停 · 空格">Ⅱ</button><button id="speed-button" title="速度">1×</button><button id="help-button" class="icon-button" aria-label="设置" title="设置">⚙</button>
   </header>
-  <main id="canvas-wrap"><canvas id="battlefield" tabindex="0" aria-label="战场。点击建筑查看归属，底部选择军团并下达命令。"></canvas><div id="pause-overlay" hidden>已暂停</div><div id="objective" title="占领进度"><span id="objective-value"></span><i><b id="capture-bar"></b></i></div></main>
+  <main id="canvas-wrap"><canvas id="battlefield" tabindex="0" aria-label="战场。点击建筑管理产能，底部为军团下达目标。"></canvas>
+    <section class="commander-bar" aria-label="指挥官支援"><div class="hero-portrait" role="img" aria-label="指挥官"><span id="hero-level"></span></div><div class="commander-support"><div id="skill-actions"></div><div class="energy-meter" title="指挥能量"><i id="energy-bar"></i><span id="energy-value"></span></div></div></section>
+    <div id="pause-overlay" hidden>已暂停</div><div id="objective" title="占领进度"><span id="objective-value"></span><i><b id="capture-bar"></b></i></div>
+  </main>
   <footer class="command-dock">
     <div class="minimap-frame"><button id="minimap-button" aria-label="定位战场" title="点击移动视野"><canvas id="minimap" width="192" height="128"></canvas></button></div>
-    <section class="selection-panel">
-      <div class="legion-groups" id="legion-groups" aria-label="军团选择"></div>
-      <div id="selection-info"></div>
-      <div id="unit-roster" aria-label="军团兵力"></div>
-      <div id="building-controls" hidden></div>
-    </section>
-    <section class="hero-panel" aria-label="指挥官">
-      <div class="hero-portrait" role="img" aria-label="指挥官头像"><span id="hero-level"></span></div>
-      <div class="energy-meter" title="指挥能量"><i id="energy-bar"></i><span id="energy-value"></span></div>
-    </section>
-    <section class="support-panel"><div id="skill-actions"></div><div class="utility-actions"><button id="coordinate" title="猎隼进攻、磐石守卫、幽影骚扰">协同</button><button id="supply-button">后勤</button><button id="events-button" aria-label="行动记录" title="行动记录">≡</button></div></section>
-    <section class="orders-panel"><div id="order-actions"><button data-order="attack">进攻</button><button data-order="guard">守卫</button><button data-order="harass">骚扰</button></div><div id="build-actions"></div></section>
+    <section class="selection-panel"><div class="legion-groups" id="legion-groups" aria-label="军团选择"></div><div id="selection-info"></div><div id="building-controls" hidden></div><div id="production-status" hidden><span></span><i><b></b></i></div><div id="order-actions"><button data-order="attack">进攻</button><button data-order="guard">守卫</button><button data-order="harass">骚扰</button></div></section>
+    <section class="construction-panel"><div id="build-actions"></div><div class="utility-actions"><button id="coordinate" title="同时部署进攻、守卫和骚扰">协同部署</button><button id="supply-button">产能分配</button><button id="events-button" aria-label="行动记录" title="行动记录">≡</button></div></section>
   </footer>
 </div>
 <div id="toast" role="status" hidden></div>
 <dialog id="world-dialog"><header><h2>星图</h2><span id="world-count"></span><button data-close="world-dialog" aria-label="关闭星图">×</button></header><div id="planet-cards"></div></dialog>
-<dialog id="supply-dialog"><header><h2>后勤</h2><button data-close="supply-dialog" aria-label="关闭后勤">×</button></header><div id="supply-content"></div></dialog>
+<dialog id="supply-dialog"><header><h2>产能分配</h2><button data-close="supply-dialog" aria-label="关闭产能分配">×</button></header><div id="supply-content"></div></dialog>
 <dialog id="events-dialog"><header><h2>行动记录</h2><button data-close="events-dialog" aria-label="关闭记录">×</button></header><div id="event-log"></div></dialog>
-<dialog id="help-dialog"><header><h2>设置</h2><button data-close="help-dialog" aria-label="关闭设置">×</button></header><div class="settings"><label>配乐音量<input id="music-volume" type="range" min="0" max="100" aria-label="配乐音量"><output id="music-volume-value"></output></label><label><input id="sfx-toggle" type="checkbox"> 操作音效</label><p>1–3 选择军团　Q / E / R 技能　空格暂停　方向键 / 拖拽移动视野</p><p>点击建筑更改归属。军需先满足所属军团，剩余产能共享。</p><button id="reset-button" class="danger">重新开始</button></div></dialog>
+<dialog id="help-dialog"><header><h2>设置</h2><button data-close="help-dialog" aria-label="关闭设置">×</button></header><div class="settings"><label>配乐音量<input id="music-volume" type="range" min="0" max="100" aria-label="配乐音量"><output id="music-volume-value"></output></label><label><input id="sfx-toggle" type="checkbox"> 音效</label><p>1–3 选择军团　Q / E / R 技能　空格暂停　方向键 / 拖拽移动视野</p><p>点击建筑更改归属。兵营自动训练增援，所属军团优先，剩余产能共享。</p><button id="reset-button" class="danger">重新开始</button></div></dialog>
 <dialog id="reset-dialog"><header><h2>清除当前进度？</h2></header><p>领地和成长记录将被删除。</p><div class="dialog-actions"><button data-close="reset-dialog">取消</button><button id="reset-confirm" class="danger">清除并重新开始</button></div></dialog>
 <script type="module" src="app.js"></script>
 </body></html>

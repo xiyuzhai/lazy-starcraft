@@ -43,5 +43,14 @@ export class Soundscape {
       else {this.note(69,t,.09,.03,'sine','fx');this.note(76,t+.06,.12,.02,'sine','fx');}
     }catch{/* Muted/unsupported audio must never interrupt gameplay. */}
   }
+  battle(kind,x=480){
+    if(!this.effects||!this.context||this.context.state!=='running')return;
+    const c=this.context,t=c.currentTime;this.lastBattle??={};if(t-(this.lastBattle[kind]||0)<(kind==='rifle'?.065:.12))return;this.lastBattle[kind]=t;
+    if(!this.noise){this.noise=c.createBuffer(1,Math.ceil(c.sampleRate*.3),c.sampleRate);const data=this.noise.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;}
+    const source=c.createBufferSource(),filter=c.createBiquadFilter(),gain=c.createGain(),pan=c.createStereoPanner();source.buffer=this.noise;filter.type='bandpass';filter.frequency.value=kind==='rifle'?1850:kind==='acid'?570:330;filter.Q.value=.65;pan.pan.value=Math.max(-.7,Math.min(.7,(x-480)/600));
+    const duration=kind==='rifle'?.075:.19,volume=kind==='rifle'?.045:.08;gain.gain.setValueAtTime(volume,t);gain.gain.exponentialRampToValueAtTime(.0001,t+duration);
+    source.connect(filter);filter.connect(gain);gain.connect(pan);pan.connect(this.fxGain);source.start(t);source.stop(t+duration);source.onended=()=>{source.disconnect();filter.disconnect();gain.disconnect();pan.disconnect();};
+    const thump=c.createOscillator(),envelope=c.createGain();thump.frequency.setValueAtTime(kind==='rifle'?105:75,t);thump.frequency.exponentialRampToValueAtTime(35,t+duration);envelope.gain.setValueAtTime(volume*.45,t);envelope.gain.exponentialRampToValueAtTime(.0001,t+duration);thump.connect(envelope);envelope.connect(this.fxGain);thump.start(t);thump.stop(t+duration);thump.onended=()=>{thump.disconnect();envelope.disconnect();};
+  }
   dispose(){clearInterval(this.timer);this.timer=null;if(this.context)this.context.close();}
 }

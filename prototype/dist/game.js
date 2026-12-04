@@ -18,7 +18,7 @@ export const REGIONS = PLANETS.flatMap((p, pi) => names[pi].map((name, i) => ({
 export const BUILDINGS = {
   core: { name: '指挥中心', cost: 0, crystal: 0, description: '固定 6 名工人 · 自动修复基地' },
   mine: { name: '采矿站', cost: 40, crystal: 0, description: '自动开采 · 持续增加合金产出' },
-  barracks: { name: '军需工厂', cost: 55, crystal: 0, description: '优先供应所属军团 · 余量共享' },
+  barracks: { name: '兵营', cost: 55, crystal: 0, description: '自动训练增援；所属军团优先，剩余产能共享' },
   tower: { name: '哨戒塔', cost: 25, crystal: 0, description: '自动迎敌 · 免费自动升级' },
   ion: { name: '离子塔', cost: 110, crystal: 30, description: '强力区域防御 · 消耗合金与晶体' }
 };
@@ -45,7 +45,7 @@ export function freshState() {
     {id:1,name:'磐石军团',commander:'诺瓦',role:'防御',symbol:'Ⅱ',color:'#f5c67a',strength:100,goal:'guard',target:'verdant-0',x:240,y:390,status:'守卫巡逻',request:0,supply:0,recovering:false,shots:0},
     {id:2,name:'幽影军团',commander:'赛恩',role:'游击',symbol:'Ⅲ',color:'#b6a1ff',strength:85,goal:'guard',target:'verdant-0',x:200,y:450,status:'守卫巡逻',request:0,supply:0,recovering:false,shots:0}
   ];
-  log(s,'曙光港已建立。6 名工人自动采矿，军需工厂开始供应军团。','success');
+  log(s,'曙光港已建立。6 名工人自动采矿，兵营开始自动训练增援。','success');
   normalizeArmies(s);return s;
 }
 export function income(s) {
@@ -93,7 +93,8 @@ export function cast(s,id) {
 export function supply(s,dt) {
   for(const l of s.legions) {
     const localDamage=l.units.filter(u=>Math.hypot(u.x-238,u.y-365)<150).reduce((n,u)=>n+1-u.hp/u.max,0);
-    const missing=Math.max(0,12-l.units.length-(l.reserve||0));
+    const hasBarracks=s.regions[l.target].buildings.some(b=>b.type==='barracks');
+    const missing=hasBarracks?Math.max(0,12-l.units.length-(l.reserve||0)):0;
     l.request=Math.min(l.goal==='guard'?.7:1.2,(localDamage+missing)/12*100/dt);l.supply=0;
   }
   for(const r of Object.values(s.regions)) {
