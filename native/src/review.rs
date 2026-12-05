@@ -45,19 +45,21 @@ pub fn configure(args: &[String], game: &mut Game, ui: &mut Ui) -> Option<Review
             "production" => 26.,
             "ui" => 43.,
             "launch" => 6.,
+            "base" => 8.,
             _ => 120.,
         });
     if !scenario.is_empty() {
         for r in &mut game.regions {
             r.raid = 100000.;
         }
-        if scenario != "ui" && scenario != "launch" {
+        let full_base = matches!(scenario, "ui" | "launch" | "base");
+        if !full_base {
             game.regions[0].buildings.retain(|b| {
                 b.kind != Kind::Tower && (scenario == "production" || b.kind != Kind::Barracks)
             });
         }
         game.regions[0].revision += 1;
-        if scenario != "ui" && scenario != "launch" {
+        if !full_base {
             game.units.clear();
         }
         ui.camera = Vec2::new(820., 1100.);
@@ -101,8 +103,26 @@ pub fn configure(args: &[String], game: &mut Game, ui: &mut Ui) -> Option<Review
             "ui" => {
                 game.ore = 1000.;
             }
+            "base" => {
+                *ui = Ui::for_game(game);
+                ui.selected_building = game.regions[0]
+                    .buildings
+                    .iter()
+                    .find(|b| b.kind == Kind::Core)
+                    .map(|b| b.id);
+            }
             "launch" => {}
             _ => panic!("Unknown review fixture"),
+        }
+        if scenario != "base" {
+            // Existing motion/UI fixtures retain their framing; the base fixture
+            // uses exactly the normal startup camera and default tactical zoom.
+            let height = args
+                .iter()
+                .find_map(|a| a.strip_prefix("--window=")?.split_once('x'))
+                .and_then(|(_, h)| h.parse::<f32>().ok())
+                .unwrap_or(820.);
+            ui.zoom *= (height - 194.).max(100.) / 420.;
         }
     }
     let name = if scenario.is_empty() {
@@ -153,13 +173,14 @@ fn strike(g: &mut Game, id: u64, damage: f32) {
             false,
             damage,
             Weapon::Acid,
+            None,
         );
     }
 }
 pub fn advance(
     review: Option<ResMut<Review>>,
     mut game: ResMut<Game>,
-    ui: Res<Ui>,
+    mut ui: ResMut<Ui>,
     time: Res<Time>,
     mut commands: Commands,
     mut exit: MessageWriter<AppExit>,
@@ -174,6 +195,24 @@ pub fn advance(
     }
     let t = game.time;
     match r.scenario.as_str() {
+        "base" => {
+            // Exercise the real manual construction path in this isolated scene.
+            // No extra structure is added to normal startup or to a saved game.
+            let point = Vec2::new(800., 928.);
+            if r.step == 0 && t > 3. {
+                game.placement(Kind::Ion, point)
+                    .expect("base review placement");
+                ui.armed = Some(crate::ui::Armed::Build(Kind::Ion));
+                ui.pointer = Some(point);
+                r.step += 1;
+            } else if r.step == 1 && t > 5. {
+                game.build(Kind::Ion, point)
+                    .expect("base review construction");
+                ui.armed = None;
+                ui.rebuild = true;
+                r.step += 1;
+            }
+        }
         "motion" => {
             let times = [3., 9., 15., 22., 41.];
             if r.step < times.len() && t >= times[r.step] {

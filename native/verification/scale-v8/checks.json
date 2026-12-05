@@ -1,0 +1,156 @@
+[
+  {
+    "capture": "base-1796457948",
+    "frames": 68,
+    "focused_frames": 0,
+    "ui": {
+      "panel": 0,
+      "selected_building": 34,
+      "zoom": 1.0
+    },
+    "music": false,
+    "volume": 0.0,
+    "buildings": [
+      [
+        "Core",
+        [
+          448.0,
+          1024.0
+        ]
+      ],
+      [
+        "Mine",
+        [
+          256.0,
+          928.0
+        ]
+      ],
+      [
+        "Barracks",
+        [
+          448.0,
+          1184.0
+        ]
+      ],
+      [
+        "Tower",
+        [
+          640.0,
+          1024.0
+        ]
+      ],
+      [
+        "Ion",
+        [
+          800.0,
+          928.0
+        ]
+      ]
+    ]
+  },
+  {
+    "capture": "base-1796457657",
+    "frames": 69,
+    "focused_frames": 0,
+    "ui": {
+      "panel": 0,
+      "selected_building": 34,
+      "zoom": 1.0
+    },
+    "music": false,
+    "volume": 0.0,
+    "buildings": [
+      [
+        "Core",
+        [
+          448.0,
+          1024.0
+        ]
+      ],
+      [
+        "Mine",
+        [
+          256.0,
+          928.0
+        ]
+      ],
+      [
+        "Barracks",
+        [
+          448.0,
+          1184.0
+        ]
+      ],
+      [
+        "Tower",
+        [
+          640.0,
+          1024.0
+        ]
+      ],
+      [
+        "Ion",
+        [
+          800.0,
+          928.0
+        ]
+      ]
+    ]
+  },
+  {
+    "capture": "motion-1796457948",
+    "frames": 251,
+    "focused_frames": 0,
+    "ui": {
+      "panel": 0,
+      "selected_building": null,
+      "zoom": 1.1923809051513672
+    },
+    "music": false,
+    "volume": 0.0,
+    "buildings": [
+      [
+        "Core",
+        [
+          448.0,
+          1024.0
+        ]
+      ],
+      [
+        "Mine",
+        [
+          256.0,
+          928.0
+        ]
+      ]
+    ]
+  },
+  {
+    "capture": "heroes-1796457948",
+    "frames": 114,
+    "focused_frames": 0,
+    "ui": {
+      "panel": 0,
+      "selected_building": null,
+      "zoom": 1.1923809051513672
+    },
+    "music": false,
+    "volume": 0.0,
+    "buildings": [
+      [
+        "Core",
+        [
+          448.0,
+          1024.0
+        ]
+      ],
+      [
+        "Mine",
+        [
+          256.0,
+          928.0
+        ]
+      ]
+    ]
+  }
+]

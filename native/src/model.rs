@@ -64,7 +64,12 @@ impl Kind {
         }
     }
     pub fn width(self) -> f32 {
-        [136., 118., 126., 55., 68., 116.][self.art()]
+        // Visible artwork, not collision dimensions or construction tiles.
+        // Keep the headquarters substantial and infantry at human scale.
+        [160., 128., 136., 48., 56., 128.][self.art()]
+    }
+    pub fn ground_front(self) -> f32 {
+        nav::body(self).down
     }
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -165,6 +170,30 @@ pub struct Unit {
     pub leg: usize,
 }
 impl Unit {
+    /// Shared by locomotion, combat, corpses and weapon attachment points.
+    /// Workers use their longest axis; other actors use standing height.
+    pub fn visual_size(&self) -> f32 {
+        if self.worker {
+            26.
+        } else if self.hero {
+            29.
+        } else {
+            22.
+        }
+    }
+    pub fn muzzle_offset(&self) -> Vec2 {
+        [
+            Vec2::new(2., -21.),
+            Vec2::new(8., -20.),
+            Vec2::new(12., -17.5),
+            Vec2::new(10., -13.),
+            Vec2::new(3., -11.),
+            Vec2::new(-8., -13.),
+            Vec2::new(-12., -17.5),
+            Vec2::new(-8., -20.),
+        ][self.facing]
+            * (self.visual_size() / 27.)
+    }
     pub fn body(&self) -> Body {
         Body::unit(self.hero, self.worker, self.enemy)
     }
@@ -182,6 +211,9 @@ pub struct Shot {
     pub region: usize,
     pub kind: Weapon,
     pub from: Vec2,
+    // Cosmetic attachment point must not change travel time or combat outcomes.
+    #[serde(default)]
+    pub visual_from: Option<Vec2>,
     pub to: Vec2,
     pub age: f32,
     pub duration: f32,
@@ -700,6 +732,7 @@ impl Game {
         nest: bool,
         damage: f32,
         kind: Weapon,
+        visual_from: Option<Vec2>,
     ) {
         let id = self.id();
         let duration = (from.distance(to)
@@ -715,6 +748,7 @@ impl Game {
             region: r,
             kind,
             from,
+            visual_from,
             to,
             age: 0.,
             duration,
@@ -722,7 +756,12 @@ impl Game {
             target,
             nest,
         });
-        self.fx(r, from, 0, if kind == Weapon::Rifle { 12. } else { 20. });
+        self.fx(
+            r,
+            visual_from.unwrap_or(from),
+            0,
+            if kind == Weapon::Rifle { 12. } else { 20. },
+        );
     }
     pub fn load() -> Self {
         let p = save_path();
@@ -1334,12 +1373,12 @@ mod tests {
             "self healing must survive the local unit writeback"
         );
         let p = g.units[0].pos;
-        g.fire(0, p, p, id, false, 10., Weapon::Acid);
+        g.fire(0, p, p, id, false, 10., Weapon::Acid, None);
         for _ in 0..3 {
             g.tick(1. / 30., &mut nav);
         }
         assert!(g.units[0].hit_until > g.time);
-        g.fire(0, p, p, id, false, 1000., Weapon::Acid);
+        g.fire(0, p, p, id, false, 1000., Weapon::Acid, None);
         for _ in 0..3 {
             g.tick(1. / 30., &mut nav);
         }

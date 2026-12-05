@@ -267,7 +267,8 @@ impl Game {
                                         }) * (1. + self.tech[0] as f32 * 0.18)
                                             * if self.surge > 0. { 1.5 } else { 1. }
                                             / if u.hero && u.legion == 2 { 1. } else { 3. };
-                                        let offset = [
+                                        // Keep the simulation origin stable when artwork changes.
+                                        let origin = [
                                             Vec2::new(2., -21.),
                                             Vec2::new(8., -18.),
                                             Vec2::new(12., -13.),
@@ -279,12 +280,13 @@ impl Game {
                                         ][u.facing];
                                         fire.push((
                                             rid,
-                                            u.pos + offset,
+                                            u.pos + origin,
                                             p - Vec2::Y * if nest { 14. } else { 10. },
                                             id,
                                             nest,
                                             damage,
                                             Weapon::Rifle,
+                                            Some(u.pos + u.muzzle_offset()),
                                         ));
                                         u.shot_at = self.time;
                                         u.burst -= 1;
@@ -361,6 +363,7 @@ impl Game {
                                     } else {
                                         Weapon::Shell
                                     },
+                                    Some(u.pos + u.muzzle_offset()),
                                 ));
                                 u.ability = self.time + 10.;
                                 u.shot_at = self.time;
@@ -476,6 +479,7 @@ impl Game {
                             } else {
                                 Weapon::Shell
                             },
+                            None,
                         ));
                         b.next_shot = self.time + if b.kind == Kind::Ion { 1.1 } else { 0.85 };
                     }
@@ -503,13 +507,14 @@ impl Game {
                         false,
                         5. + (rid % 6) as f32,
                         Weapon::Acid,
+                        None,
                     ));
                     n.next_shot = self.time + 1.7;
                 }
             }
         }
-        for (r, a, b, id, nest, damage, kind) in fire {
-            self.fire(r, a, b, id, nest, damage, kind);
+        for (r, a, b, id, nest, damage, kind, visual_from) in fire {
+            self.fire(r, a, b, id, nest, damage, kind, visual_from);
         }
     }
 }

@@ -200,6 +200,18 @@ fn fs_font() -> Option<Vec<u8>> {
     None
 }
 impl Art {
+    pub fn building(&self, kind: crate::model::Kind) -> (Sprite, Vec2) {
+        let (sprite, delta) = self.sprite("structures", kind.art(), kind.width());
+        (sprite, delta + Vec2::Y * kind.ground_front())
+    }
+    pub fn building_bounds(&self, kind: crate::model::Kind) -> Rect {
+        let f = &self.frames["structures"][kind.art()];
+        let size = f.rect.size() * (kind.width() / f.measure);
+        Rect::from_corners(
+            Vec2::new(-size.x * 0.5, kind.ground_front() - size.y),
+            Vec2::new(size.x * 0.5, kind.ground_front()),
+        )
+    }
     pub fn sprite(&self, key: &str, index: usize, size: f32) -> (Sprite, Vec2) {
         let f = &self.frames[key][index];
         let scale = size / f.measure;

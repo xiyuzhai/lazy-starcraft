@@ -36,7 +36,7 @@ pub fn cameras(
     t.translation.x = ui.camera.x;
     t.translation.y = -ui.camera.y;
     if let Projection::Orthographic(p) = &mut **projection {
-        p.scale = ui.zoom;
+        p.scale = ui.world_per_pixel(&window);
     }
 }
 fn transform(p: Vec2, z: f32) -> Transform {
@@ -68,15 +68,12 @@ pub fn render(
             if b.kind == Kind::Nest && b.hp <= 0. {
                 continue;
             }
-            let (sprite, delta) = art.sprite("structures", b.kind.art(), b.kind.width());
-            let depth = crate::nav::body(b.kind).down * 0.6;
+            let (sprite, delta) = art.building(b.kind);
+            let body = crate::nav::body(b.kind);
             commands.spawn((
                 Sprite {
                     image: art.shadow.clone(),
-                    custom_size: Some(Vec2::new(
-                        b.kind.width() * 1.15,
-                        crate::nav::body(b.kind).down * 1.6,
-                    )),
+                    custom_size: Some(Vec2::new(body.left + body.right + 12., body.up + body.down)),
                     ..default()
                 },
                 transform(b.pos + Vec2::Y * 3., -2.),
@@ -84,7 +81,7 @@ pub fn render(
             ));
             commands.spawn((
                 sprite,
-                transform(b.pos + delta + Vec2::Y * depth, 10. + b.pos.y / 10000.),
+                transform(b.pos + delta, 10. + b.pos.y / 10000.),
                 StaticVisual,
             ));
         }
@@ -109,26 +106,24 @@ pub fn render(
         } else {
             None
         };
-        let (key, index, height) = if u.worker {
-            ("worker", [1, 2, 5, 8, 7, 6, 3, 0][u.facing], 30.)
+        let (key, index) = if u.worker {
+            ("worker", [1, 2, 5, 8, 7, 6, 3, 0][u.facing])
         } else if let Some(frame) = combat {
-            (combat_key(u), u.facing * 8 + frame, actor_height(u))
+            (combat_key(u), u.facing * 8 + frame)
         } else if u.enemy {
             (
                 "creature",
                 u.facing * 8 + if game.time - u.shot_at < 0.2 { 7 } else { col },
-                25.,
             )
         } else if u.hero {
             (
                 ["hero0", "hero1", "hero2"][u.legion],
                 u.facing * 8 + if !moving && u.aim > 0.1 { 7 } else { col },
-                35.,
             )
         } else {
-            ("walk", u.facing * 8 + col, 27.)
+            ("walk", u.facing * 8 + col)
         };
-        let (sprite, delta) = art.sprite(key, index, height);
+        let (sprite, delta) = art.sprite(key, index, u.visual_size());
         specs.push((
             (u.id, 0),
             sprite,
@@ -138,7 +133,7 @@ pub fn render(
             (u.id, 1),
             Sprite {
                 image: art.shadow.clone(),
-                custom_size: Some(Vec2::new(if u.hero { 28. } else { 20. }, 9.)),
+                custom_size: Some(Vec2::new(u.visual_size() * 0.8, 7.)),
                 ..default()
             },
             transform(u.pos, -1.),
@@ -163,7 +158,7 @@ pub fn render(
     {
         let u = &corpse.unit;
         let frame = 4 + (corpse.age / 0.13).min(3.) as usize;
-        let (mut sprite, delta) = art.sprite(combat_key(u), u.facing * 8 + frame, actor_height(u));
+        let (mut sprite, delta) = art.sprite(combat_key(u), u.facing * 8 + frame, u.visual_size());
         let alpha = ((4.5 - corpse.age) / 1.2).clamp(0., 1.);
         sprite.color = Color::srgba(1., 1., 1., alpha);
         specs.push((
@@ -179,7 +174,8 @@ pub fn render(
             Weapon::Acid => 20.,
             _ => 0.,
         } * (k * std::f32::consts::PI).sin();
-        let point = p.from.lerp(p.to, k) - Vec2::Y * arc;
+        let from = p.visual_from.unwrap_or(p.from);
+        let point = from.lerp(p.to, k) - Vec2::Y * arc;
         let color = match p.kind {
             Weapon::Rifle => Color::srgb(1., 0.9, 0.65),
             Weapon::Ion => Color::srgb(0.55, 0.8, 1.),
@@ -187,7 +183,7 @@ pub fn render(
             Weapon::Acid => Color::srgb(0.65, 0.8, 0.35),
         };
         if p.kind == Weapon::Rifle {
-            let tail = (p.to - p.from).normalize_or_zero() * 7.;
+            let tail = (p.to - from).normalize_or_zero() * 7.;
             gizmos.line_2d(
                 Vec2::new(point.x, -point.y),
                 Vec2::new(point.x - tail.x, -point.y + tail.y),
@@ -214,7 +210,7 @@ pub fn render(
         if let Some(p) = ui.pointer {
             let valid = game.placement(kind, p);
             let point = crate::nav::snap(kind, p);
-            let (mut sprite, delta) = art.sprite("structures", kind.art(), kind.width());
+            let (mut sprite, delta) = art.building(kind);
             sprite.color = Color::srgba(1., 1., 1., 0.65);
             specs.push(((0, 3), sprite, transform(point + delta, 30.)));
             gizmos.rect_2d(
@@ -265,14 +261,5 @@ fn combat_key(u: &Unit) -> &'static str {
         ["combat0", "combat1", "combat2"][u.legion]
     } else {
         "combat_infantry"
-    }
-}
-fn actor_height(u: &Unit) -> f32 {
-    if u.hero {
-        35.
-    } else if u.enemy {
-        25.
-    } else {
-        27.
     }
 }

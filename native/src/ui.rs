@@ -41,9 +41,21 @@ impl Default for Ui {
     }
 }
 impl Ui {
+    // Preserve an RTS tactical field of view on large/Retina windows. Window
+    // size must not silently turn the default camera into a strategic overview.
+    pub fn world_per_pixel(&self, window: &Window) -> f32 {
+        420. * self.zoom / (window.height() - 194.).max(100.)
+    }
+    pub fn world_span(&self, window: &Window) -> Vec2 {
+        Vec2::new(window.width(), (window.height() - 194.).max(100.)) * self.world_per_pixel(window)
+    }
     pub fn for_game(game: &Game) -> Self {
         Self {
-            camera: focus(game),
+            camera: game.regions[game.view]
+                .buildings
+                .iter()
+                .find(|b| b.kind == Kind::Core)
+                .map_or_else(|| focus(game), |b| b.pos + Vec2::new(64., 24.)),
             ..default()
         }
     }
@@ -838,6 +850,7 @@ pub fn input(
     mut motion: MessageReader<MouseMotion>,
     window: Single<&Window, With<PrimaryWindow>>,
     camera: Single<(&Camera, &GlobalTransform), With<WorldCamera>>,
+    art: Res<Art>,
     mut game: ResMut<Game>,
     mut ui: ResMut<Ui>,
     time: Res<Time>,
@@ -887,7 +900,7 @@ pub fn input(
         }
         ui.camera += pan * 700. * time.delta_secs();
         if mouse.pressed(MouseButton::Middle) {
-            let z = ui.zoom;
+            let z = ui.world_per_pixel(&window);
             ui.camera -= delta * z;
         }
     }
@@ -929,7 +942,7 @@ pub fn input(
             if let Some((start, last, moved)) = ui.drag {
                 let changed = moved || start.distance(p) > 5.;
                 if changed && ui.armed.is_none() {
-                    let z = ui.zoom;
+                    let z = ui.world_per_pixel(&window);
                     ui.camera += (last - p) * z;
                 }
                 ui.drag = Some((start, p, changed));
@@ -948,9 +961,7 @@ pub fn input(
                                 .rev()
                                 .find(|b| {
                                     b.kind != Kind::Nest
-                                        && (point.x - b.pos.x).abs() < b.kind.width() / 2.
-                                        && point.y > b.pos.y - 90.
-                                        && point.y < b.pos.y + 30.
+                                        && art.building_bounds(b.kind).contains(point - b.pos)
                                 })
                                 .map(|b| b.id);
                             ui.rebuild = true;
@@ -960,8 +971,7 @@ pub fn input(
             }
         }
     }
-    let half_view = (Vec2::new(window.width(), (window.height() - 194.).max(1.)) * ui.zoom * 0.5)
-        .min(WORLD * 0.5);
+    let half_view = (ui.world_span(&window) * 0.5).min(WORLD * 0.5);
     ui.camera = ui.camera.clamp(half_view, WORLD - half_view);
 }
 fn confirm(p: Vec2, game: &mut Game, ui: &mut Ui, time: &Time) {
@@ -1170,7 +1180,7 @@ pub fn labels(
         }
     }
     for mut node in &mut mini_cam {
-        let size = Vec2::new(window.width(), window.height() - 194.) * ui.zoom;
+        let size = ui.world_span(&window);
         node.left = percent(((ui.camera.x - size.x / 2.) / WORLD.x * 100.).max(0.));
         node.top = percent(((ui.camera.y - size.y / 2.) / WORLD.y * 100.).max(0.));
         node.width = percent((size.x / WORLD.x * 100.).min(100.));
