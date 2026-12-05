@@ -151,6 +151,8 @@ pub struct Unit {
     pub speed: f32,
     pub cooldown: f32,
     pub shot_at: f32,
+    #[serde(default)]
+    pub hit_until: f32,
     pub aim: f32,
     pub burst: u8,
     pub burst_wait: f32,
@@ -197,6 +199,11 @@ pub struct Effect {
     pub life: f32,
     pub size: f32,
 }
+#[derive(Clone)]
+pub struct Corpse {
+    pub unit: Unit,
+    pub age: f32,
+}
 #[derive(Clone, Serialize, Deserialize)]
 pub struct Research {
     pub tech: usize,
@@ -227,6 +234,8 @@ pub struct Game {
     pub units: Vec<Unit>,
     pub shots: Vec<Shot>,
     pub effects: Vec<Effect>,
+    #[serde(skip)]
+    pub corpses: Vec<Corpse>,
     pub saved_at: u64,
     #[serde(skip)]
     pub rates: Vec2,
@@ -286,6 +295,7 @@ impl Game {
             units: Vec::new(),
             shots: Vec::new(),
             effects: Vec::new(),
+            corpses: Vec::new(),
             saved_at: timestamp(),
             rates: Vec2::ZERO,
             economy_dirty: true,
@@ -420,6 +430,7 @@ impl Game {
             speed: 0.,
             cooldown: 0.,
             shot_at: -10.,
+            hit_until: 0.,
             aim: 0.,
             burst: 0,
             burst_wait: 0.,
@@ -893,6 +904,7 @@ impl Game {
                 }
             } else if let Some(u) = self.units.iter_mut().find(|u| u.id == p.target) {
                 u.hp = (u.hp - p.damage).max(0.);
+                u.hit_until = self.time + 0.14;
             }
             self.fx(
                 p.region,
@@ -907,8 +919,16 @@ impl Game {
                 if p.kind == Weapon::Shell { 42. } else { 22. },
             );
         }
+        for corpse in &mut self.corpses {
+            corpse.age += dt;
+        }
+        self.corpses.retain(|c| c.age < 4.5);
         self.units.retain(|u| {
             if u.hp <= 0. {
+                self.corpses.push(Corpse {
+                    unit: u.clone(),
+                    age: 0.,
+                });
                 nav.forget(u.id);
                 false
             } else {
@@ -1298,6 +1318,42 @@ mod tests {
         g.regions[2].revision += 1;
         steps(&mut g, &mut nav, 1);
         assert_eq!(g.tower_candidates, 0);
+    }
+    #[test]
+    fn damage_leaves_a_transient_corpse_and_defender_heals_itself() {
+        let mut g = quiet();
+        g.units.retain(|u| u.hero && u.legion == 1);
+        g.regions[0].buildings.retain(|b| b.kind == Kind::Core);
+        g.regions[0].revision += 1;
+        let id = g.units[0].id;
+        g.units[0].hp = 150.;
+        let mut nav = Navigator::default();
+        g.tick(1. / 30., &mut nav);
+        assert!(
+            g.units[0].hp >= 178.,
+            "self healing must survive the local unit writeback"
+        );
+        let p = g.units[0].pos;
+        g.fire(0, p, p, id, false, 10., Weapon::Acid);
+        for _ in 0..3 {
+            g.tick(1. / 30., &mut nav);
+        }
+        assert!(g.units[0].hit_until > g.time);
+        g.fire(0, p, p, id, false, 1000., Weapon::Acid);
+        for _ in 0..3 {
+            g.tick(1. / 30., &mut nav);
+        }
+        assert!(g.units.is_empty());
+        assert_eq!(g.corpses.len(), 1);
+        assert_eq!(g.corpses[0].unit.id, id);
+        assert!(g.corpses[0].unit.hero);
+        g.toggle_macro();
+        let age = g.corpses[0].age;
+        steps(&mut g, &mut nav, 5);
+        assert_eq!(g.corpses[0].age, age);
+        g.toggle_macro();
+        steps(&mut g, &mut nav, 5);
+        assert!(g.corpses.is_empty());
     }
     #[test]
     fn persistence_roundtrip_keeps_units_and_orders() {

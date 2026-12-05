@@ -115,6 +115,7 @@ impl Game {
                             if rotate(&mut u, victim.pos, dt) < 0.16 && u.cooldown <= 0. {
                                 self.units[j].hp -= (3. + (rid % 6) as f32 * 0.3)
                                     * (1. - self.tech[1] as f32 * 0.12);
+                                self.units[j].hit_until = self.time + 0.14;
                                 u.cooldown = 0.9;
                                 u.shot_at = self.time;
                             }
@@ -319,6 +320,13 @@ impl Game {
                         if u.legion == 1 {
                             let mut healed = false;
                             for j in spatial.near(u.pos, 150.) {
+                                if j == i {
+                                    if u.hp / u.max < 0.8 {
+                                        u.hp = (u.hp + 28.).min(u.max);
+                                        healed = true;
+                                    }
+                                    continue;
+                                }
                                 let v = &mut self.units[j];
                                 if !v.enemy && v.hp / v.max < 0.8 && v.pos.distance(u.pos) < 150. {
                                     v.hp = (v.hp + 28.).min(v.max);
@@ -335,20 +343,28 @@ impl Game {
                                     < if u.legion == 2 { 230. } else { 155. }
                         }) {
                             let v = &self.units[j];
-                            fire.push((
-                                rid,
-                                u.pos - Vec2::Y * 20.,
-                                v.pos - Vec2::Y * 10.,
-                                v.id,
-                                false,
-                                if u.legion == 2 { 25. } else { 18. },
-                                if u.legion == 2 {
-                                    Weapon::Ion
-                                } else {
-                                    Weapon::Shell
-                                },
-                            ));
-                            u.ability = self.time + 10.;
+                            let direction = v.pos - u.pos;
+                            let error = direction.x.atan2(-direction.y) - u.angle;
+                            if !u.retreat
+                                && u.speed < 2.
+                                && error.sin().atan2(error.cos()).abs() < 0.16
+                            {
+                                fire.push((
+                                    rid,
+                                    u.pos - Vec2::Y * 20.,
+                                    v.pos - Vec2::Y * 10.,
+                                    v.id,
+                                    false,
+                                    if u.legion == 2 { 25. } else { 18. },
+                                    if u.legion == 2 {
+                                        Weapon::Ion
+                                    } else {
+                                        Weapon::Shell
+                                    },
+                                ));
+                                u.ability = self.time + 10.;
+                                u.shot_at = self.time;
+                            }
                         }
                     }
                 }
@@ -411,8 +427,6 @@ impl Game {
                 u.moving = distance > 0.03;
                 if u.moving {
                     u.gait += distance / 25.;
-                } else if u.turning {
-                    u.gait += dt * 0.4;
                 }
                 self.units[i] = u;
             }

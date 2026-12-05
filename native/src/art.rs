@@ -51,6 +51,11 @@ pub fn setup(
         ("hero0", "hero-assault-v6.png", 8, 8),
         ("hero1", "hero-bastion-v6.png", 8, 8),
         ("hero2", "hero-scout-v6.png", 8, 8),
+        ("combat0", "hero-assault-combat-v7.png", 8, 8),
+        ("combat1", "hero-bastion-combat-v7.png", 8, 8),
+        ("combat2", "hero-scout-combat-v7.png", 8, 8),
+        ("combat_enemy", "creature-combat-v7.png", 8, 8),
+        ("combat_infantry", "infantry-combat-v7.png", 8, 8),
         ("hud", "hud-v2.png", 3, 2),
     ] {
         textures.insert(key, server.load(file));
@@ -124,8 +129,12 @@ pub fn setup(
                             anchor = total / n;
                         }
                     }
-                    baseline.push(hi.y);
-                    heights.push(hi.y - lo.y);
+                    // Register falling frames against the standing ground plane.
+                    // Their shorter silhouette must not rescale or recenter the actor.
+                    if !(key.starts_with("combat") && col >= 4 || key == "death" && col == 7) {
+                        baseline.push(hi.y);
+                        heights.push(hi.y - lo.y);
+                    }
                     list.push(Frame {
                         rect: Rect::from_corners(Vec2::new(x, y), Vec2::new(x + width, y + ch)),
                         anchor: Vec2::ZERO,

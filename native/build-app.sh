@@ -14,7 +14,7 @@ cp "$native_dir/target/$profile/lazy-starcraft" "$bundle/Contents/MacOS/lazy-sta
 strip -x "$bundle/Contents/MacOS/lazy-starcraft.new"
 chmod 755 "$bundle/Contents/MacOS/lazy-starcraft.new"
 mv -f "$bundle/Contents/MacOS/lazy-starcraft.new" "$bundle/Contents/MacOS/lazy-starcraft"
-for asset in terrain-verdant-v6 terrain-ember-v6 structures-v3 infantry-actions-v5 infantry-fire-v5 creature-actions-v5 infantry-death-source-v5 worker-directions-v5 weapon-fx-v5 hero-assault-v6 hero-bastion-v6 hero-scout-v6 hud-v2; do
+for asset in terrain-verdant-v6 terrain-ember-v6 structures-v3 infantry-actions-v5 infantry-fire-v5 creature-actions-v5 infantry-death-source-v5 worker-directions-v5 weapon-fx-v5 hero-assault-v6 hero-bastion-v6 hero-scout-v6 hud-v2 hero-assault-combat-v7 hero-bastion-combat-v7 hero-scout-combat-v7 creature-combat-v7 infantry-combat-v7; do
   cp "$native_dir/../prototype/dist/assets/$asset.png" "$bundle/Contents/Resources/assets/"
 done
 cat > "$bundle/Contents/Info.plist" <<'PLIST'

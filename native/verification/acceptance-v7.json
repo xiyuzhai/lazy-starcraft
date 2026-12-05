@@ -1,0 +1,1055 @@
+{
+  "date": "2026-12-04",
+  "engine": "Bevy 0.18.1 native renderer",
+  "audio_plugin_registered": false,
+  "tests": {
+    "passed": 8,
+    "failed": 0
+  },
+  "scenarios": {
+    "motion": {
+      "raw_capture_directory": "/Users/xiyuzhai/Library/Application Support/LazyStarcraft/captures/motion-1796440366",
+      "frames": 503,
+      "first_simulation_time": 1.9999985694885254,
+      "last_simulation_time": 47.932945251464844,
+      "first_wall": 2.002509832382202,
+      "last_wall": 47.961185455322266,
+      "focused_frames": null,
+      "music": false,
+      "volume": 0.0,
+      "transitions": [
+        {
+          "time": 1.9999985694885254,
+          "state": "standing"
+        },
+        {
+          "time": 3.0999975204467773,
+          "state": "moving"
+        },
+        {
+          "time": 8.26666259765625,
+          "state": "standing"
+        },
+        {
+          "time": 9.533346176147461,
+          "state": "moving"
+        },
+        {
+          "time": 14.733415603637695,
+          "state": "standing"
+        },
+        {
+          "time": 22.699996948242188,
+          "state": "retreat"
+        },
+        {
+          "time": 34.666481018066406,
+          "state": "standing"
+        },
+        {
+          "time": 35.09980773925781,
+          "state": "moving"
+        },
+        {
+          "time": 40.06639862060547,
+          "state": "standing"
+        },
+        {
+          "time": 41.63304138183594,
+          "state": "dead"
+        }
+      ]
+    },
+    "heroes": {
+      "raw_capture_directory": "/Users/xiyuzhai/Library/Application Support/LazyStarcraft/captures/heroes-1796440761",
+      "frames": 249,
+      "first_simulation_time": 1.9999985694885254,
+      "last_simulation_time": 23.933311462402344,
+      "first_wall": 2.000267267227173,
+      "last_wall": 23.941463470458984,
+      "focused_frames": 0,
+      "music": false,
+      "volume": 0.0
+    },
+    "production": {
+      "raw_capture_directory": "/Users/xiyuzhai/Library/Application Support/LazyStarcraft/captures/production-1796441032",
+      "frames": 273,
+      "first_simulation_time": 1.9999985694885254,
+      "last_simulation_time": 25.93328094482422,
+      "first_wall": 2.0033671855926514,
+      "last_wall": 25.945632934570312,
+      "focused_frames": 0,
+      "music": false,
+      "volume": 0.0,
+      "births": [
+        {
+          "time": 5.133328914642334,
+          "id": 119,
+          "legion": 0,
+          "pos": [
+            513.0,
+            1236.0
+          ]
+        },
+        {
+          "time": 10.133354187011719,
+          "id": 121,
+          "legion": 1,
+          "pos": [
+            513.559326171875,
+            1236.0909423828125
+          ]
+        },
+        {
+          "time": 15.166754722595215,
+          "id": 123,
+          "legion": 2,
+          "pos": [
+            513.0,
+            1236.0
+          ]
+        }
+      ],
+      "final_reinforcements": [
+        {
+          "enemy": false,
+          "facing": 1,
+          "hero": false,
+          "hit": 0.0,
+          "hp": 40.0,
+          "id": 119,
+          "legion": 0,
+          "moving": false,
+          "pos": [
+            635.2286376953125,
+            1057.1287841796875
+          ],
+          "retreat": false,
+          "shot": -10.0
+        },
+        {
+          "enemy": false,
+          "facing": 2,
+          "hero": false,
+          "hit": 0.0,
+          "hp": 55.0,
+          "id": 121,
+          "legion": 1,
+          "moving": false,
+          "pos": [
+            634.6257934570312,
+            1255.776611328125
+          ],
+          "retreat": false,
+          "shot": -10.0
+        },
+        {
+          "enemy": false,
+          "facing": 3,
+          "hero": false,
+          "hit": 0.0,
+          "hp": 40.0,
+          "id": 123,
+          "legion": 2,
+          "moving": false,
+          "pos": [
+            615.507080078125,
+            1419.34521484375
+          ],
+          "retreat": false,
+          "shot": -10.0
+        }
+      ]
+    },
+    "ui": {
+      "raw_capture_directory": "/Users/xiyuzhai/Library/Application Support/LazyStarcraft/captures/ui-1796440926",
+      "frames": 468,
+      "first_simulation_time": 1.9999985694885254,
+      "last_simulation_time": 37.9664306640625,
+      "first_wall": 2.0031960010528564,
+      "last_wall": 42.97774124145508,
+      "focused_frames": 0,
+      "music": false,
+      "volume": 0.0,
+      "events": [
+        {
+          "action": "Tech",
+          "at": 3.003269910812378,
+          "macro": false,
+          "ore": 1003.09814453125,
+          "strategies": [
+            [
+              false,
+              false
+            ],
+            [
+              false,
+              false
+            ],
+            [
+              false,
+              false
+            ]
+          ],
+          "tech": [
+            0,
+            0,
+            0
+          ],
+          "time": 2.999997615814209
+        },
+        {
+          "action": "Research(0)",
+          "at": 4.003751277923584,
+          "macro": false,
+          "ore": 1004.130859375,
+          "strategies": [
+            [
+              false,
+              false
+            ],
+            [
+              false,
+              false
+            ],
+            [
+              false,
+              false
+            ]
+          ],
+          "tech": [
+            0,
+            0,
+            0
+          ],
+          "time": 3.9999966621398926
+        },
+        {
+          "action": "Close",
+          "at": 6.003681182861328,
+          "macro": false,
+          "ore": 926.1962890625,
+          "strategies": [
+            [
+              false,
+              false
+            ],
+            [
+              false,
+              false
+            ],
+            [
+              false,
+              false
+            ]
+          ],
+          "tech": [
+            0,
+            0,
+            0
+          ],
+          "time": 5.99999475479126
+        },
+        {
+          "action": "Manage",
+          "at": 7.003522872924805,
+          "macro": false,
+          "ore": 927.22900390625,
+          "strategies": [
+            [
+              false,
+              false
+            ],
+            [
+              false,
+              false
+            ],
+            [
+              false,
+              false
+            ]
+          ],
+          "tech": [
+            0,
+            0,
+            0
+          ],
+          "time": 6.999993801116943
+        },
+        {
+          "action": "Strategy(0)",
+          "at": 8.004179000854492,
+          "macro": false,
+          "ore": 928.26171875,
+          "strategies": [
+            [
+              false,
+              false
+            ],
+            [
+              false,
+              false
+            ],
+            [
+              false,
+              false
+            ]
+          ],
+          "tech": [
+            0,
+            0,
+            0
+          ],
+          "time": 7.999992847442627
+        },
+        {
+          "action": "Strategy(1)",
+          "at": 9.004453659057617,
+          "macro": false,
+          "ore": 929.29443359375,
+          "strategies": [
+            [
+              true,
+              false
+            ],
+            [
+              false,
+              false
+            ],
+            [
+              false,
+              false
+            ]
+          ],
+          "tech": [
+            0,
+            0,
+            0
+          ],
+          "time": 9.000005722045898
+        },
+        {
+          "action": "Legion(1)",
+          "at": 10.003437042236328,
+          "macro": false,
+          "ore": 930.3271484375,
+          "strategies": [
+            [
+              true,
+              true
+            ],
+            [
+              false,
+              false
+            ],
+            [
+              false,
+              false
+            ]
+          ],
+          "tech": [
+            0,
+            0,
+            0
+          ],
+          "time": 10.000019073486328
+        },
+        {
+          "action": "Strategy(0)",
+          "at": 11.004278182983398,
+          "macro": false,
+          "ore": 931.35986328125,
+          "strategies": [
+            [
+              true,
+              true
+            ],
+            [
+              false,
+              false
+            ],
+            [
+              false,
+              false
+            ]
+          ],
+          "tech": [
+            0,
+            0,
+            0
+          ],
+          "time": 11.000032424926758
+        },
+        {
+          "action": "Strategy(1)",
+          "at": 12.004128456115723,
+          "macro": false,
+          "ore": 932.392578125,
+          "strategies": [
+            [
+              true,
+              true
+            ],
+            [
+              true,
+              false
+            ],
+            [
+              false,
+              false
+            ]
+          ],
+          "tech": [
+            0,
+            0,
+            0
+          ],
+          "time": 12.000045776367188
+        },
+        {
+          "action": "Legion(2)",
+          "at": 13.004382133483887,
+          "macro": false,
+          "ore": 933.42529296875,
+          "strategies": [
+            [
+              true,
+              true
+            ],
+            [
+              true,
+              true
+            ],
+            [
+              false,
+              false
+            ]
+          ],
+          "tech": [
+            0,
+            0,
+            0
+          ],
+          "time": 13.000059127807617
+        },
+        {
+          "action": "Strategy(0)",
+          "at": 14.003926277160645,
+          "macro": false,
+          "ore": 934.4580078125,
+          "strategies": [
+            [
+              true,
+              true
+            ],
+            [
+              true,
+              true
+            ],
+            [
+              false,
+              false
+            ]
+          ],
+          "tech": [
+            0,
+            0,
+            0
+          ],
+          "time": 14.000072479248047
+        },
+        {
+          "action": "Strategy(1)",
+          "at": 15.004897117614746,
+          "macro": false,
+          "ore": 935.49072265625,
+          "strategies": [
+            [
+              true,
+              true
+            ],
+            [
+              true,
+              true
+            ],
+            [
+              true,
+              false
+            ]
+          ],
+          "tech": [
+            0,
+            0,
+            0
+          ],
+          "time": 15.000085830688477
+        },
+        {
+          "action": "Close",
+          "at": 16.004106521606445,
+          "macro": false,
+          "ore": 936.5234375,
+          "strategies": [
+            [
+              true,
+              true
+            ],
+            [
+              true,
+              true
+            ],
+            [
+              true,
+              true
+            ]
+          ],
+          "tech": [
+            0,
+            0,
+            0
+          ],
+          "time": 16.000099182128906
+        },
+        {
+          "action": "Skill(1)",
+          "at": 17.005952835083008,
+          "macro": false,
+          "ore": 937.55615234375,
+          "strategies": [
+            [
+              true,
+              true
+            ],
+            [
+              true,
+              true
+            ],
+            [
+              true,
+              true
+            ]
+          ],
+          "tech": [
+            0,
+            0,
+            0
+          ],
+          "time": 17.000083923339844
+        },
+        {
+          "action": "Skill(2)",
+          "at": 18.005550384521484,
+          "macro": false,
+          "ore": 938.5888671875,
+          "strategies": [
+            [
+              true,
+              true
+            ],
+            [
+              true,
+              true
+            ],
+            [
+              true,
+              true
+            ]
+          ],
+          "tech": [
+            0,
+            0,
+            0
+          ],
+          "time": 18.00006866455078
+        },
+        {
+          "action": "Music",
+          "at": 19.005680084228516,
+          "macro": false,
+          "ore": 940.6524658203125,
+          "strategies": [
+            [
+              true,
+              true
+            ],
+            [
+              true,
+              true
+            ],
+            [
+              true,
+              true
+            ]
+          ],
+          "tech": [
+            0,
+            0,
+            0
+          ],
+          "time": 19.00005340576172
+        },
+        {
+          "action": "Volume",
+          "at": 20.006412506103516,
+          "macro": false,
+          "ore": 942.716064453125,
+          "strategies": [
+            [
+              true,
+              true
+            ],
+            [
+              true,
+              true
+            ],
+            [
+              true,
+              true
+            ]
+          ],
+          "tech": [
+            0,
+            0,
+            0
+          ],
+          "time": 20.000038146972656
+        },
+        {
+          "action": "Macro",
+          "at": 21.005767822265625,
+          "macro": false,
+          "ore": 944.7796630859375,
+          "strategies": [
+            [
+              true,
+              true
+            ],
+            [
+              true,
+              true
+            ],
+            [
+              true,
+              true
+            ]
+          ],
+          "tech": [
+            0,
+            0,
+            0
+          ],
+          "time": 21.000022888183594
+        },
+        {
+          "action": "Order(Attack)",
+          "at": 22.006126403808594,
+          "macro": true,
+          "ore": 944.7796630859375,
+          "strategies": [
+            [
+              true,
+              true
+            ],
+            [
+              true,
+              true
+            ],
+            [
+              true,
+              true
+            ]
+          ],
+          "tech": [
+            0,
+            0,
+            0
+          ],
+          "time": 21.000022888183594
+        },
+        {
+          "action": "Region(1)",
+          "at": 23.005416870117188,
+          "macro": true,
+          "ore": 944.7796630859375,
+          "strategies": [
+            [
+              true,
+              true
+            ],
+            [
+              true,
+              true
+            ],
+            [
+              true,
+              true
+            ]
+          ],
+          "tech": [
+            0,
+            0,
+            0
+          ],
+          "time": 21.000022888183594
+        },
+        {
+          "action": "Macro",
+          "at": 24.006237030029297,
+          "macro": true,
+          "ore": 944.7796630859375,
+          "strategies": [
+            [
+              true,
+              true
+            ],
+            [
+              true,
+              true
+            ],
+            [
+              true,
+              true
+            ]
+          ],
+          "tech": [
+            0,
+            0,
+            0
+          ],
+          "time": 21.000022888183594
+        },
+        {
+          "action": "Tech",
+          "at": 26.00545883178711,
+          "macro": false,
+          "ore": 948.9068603515625,
+          "strategies": [
+            [
+              true,
+              true
+            ],
+            [
+              true,
+              true
+            ],
+            [
+              true,
+              true
+            ]
+          ],
+          "tech": [
+            0,
+            0,
+            0
+          ],
+          "time": 22.99999237060547
+        },
+        {
+          "action": "Close",
+          "at": 28.003173828125,
+          "macro": false,
+          "ore": 953.0340576171875,
+          "strategies": [
+            [
+              true,
+              true
+            ],
+            [
+              true,
+              true
+            ],
+            [
+              true,
+              true
+            ]
+          ],
+          "tech": [
+            1,
+            0,
+            0
+          ],
+          "time": 24.999961853027344
+        },
+        {
+          "action": "Auto",
+          "at": 30.0035343170166,
+          "macro": false,
+          "ore": 957.1612548828125,
+          "strategies": [
+            [
+              true,
+              true
+            ],
+            [
+              true,
+              true
+            ],
+            [
+              true,
+              true
+            ]
+          ],
+          "tech": [
+            1,
+            0,
+            0
+          ],
+          "time": 26.99993133544922
+        },
+        {
+          "action": "Upgrade",
+          "at": 31.00696563720703,
+          "macro": false,
+          "ore": 959.224853515625,
+          "strategies": [
+            [
+              true,
+              true
+            ],
+            [
+              true,
+              true
+            ],
+            [
+              true,
+              true
+            ]
+          ],
+          "tech": [
+            1,
+            0,
+            0
+          ],
+          "time": 27.999916076660156
+        },
+        {
+          "action": "Auto",
+          "at": 32.0008659362793,
+          "macro": false,
+          "ore": 961.2884521484375,
+          "strategies": [
+            [
+              true,
+              true
+            ],
+            [
+              true,
+              true
+            ],
+            [
+              true,
+              true
+            ]
+          ],
+          "tech": [
+            1,
+            0,
+            0
+          ],
+          "time": 28.999900817871094
+        },
+        {
+          "action": "Macro",
+          "at": 33.00161361694336,
+          "macro": false,
+          "ore": 963.35205078125,
+          "strategies": [
+            [
+              true,
+              true
+            ],
+            [
+              true,
+              true
+            ],
+            [
+              true,
+              true
+            ]
+          ],
+          "tech": [
+            1,
+            0,
+            0
+          ],
+          "time": 29.99988555908203
+        },
+        {
+          "action": "Macro",
+          "at": 35.00835037231445,
+          "macro": true,
+          "ore": 963.35205078125,
+          "strategies": [
+            [
+              true,
+              true
+            ],
+            [
+              true,
+              true
+            ],
+            [
+              true,
+              true
+            ]
+          ],
+          "tech": [
+            1,
+            0,
+            0
+          ],
+          "time": 29.99988555908203
+        },
+        {
+          "action": "Skill(0)",
+          "at": 36.00165939331055,
+          "macro": false,
+          "ore": 965.4156494140625,
+          "strategies": [
+            [
+              true,
+              true
+            ],
+            [
+              true,
+              true
+            ],
+            [
+              true,
+              true
+            ]
+          ],
+          "tech": [
+            1,
+            0,
+            0
+          ],
+          "time": 30.99987030029297
+        }
+      ],
+      "tech": [
+        1,
+        0,
+        0
+      ],
+      "legions": [
+        {
+          "order": {
+            "goal": "Guard",
+            "point": null,
+            "region": 0,
+            "target": null
+          },
+          "planned": null,
+          "strategy": [
+            true,
+            true
+          ]
+        },
+        {
+          "order": {
+            "goal": "Guard",
+            "point": null,
+            "region": 0,
+            "target": null
+          },
+          "planned": null,
+          "strategy": [
+            true,
+            true
+          ]
+        },
+        {
+          "order": {
+            "goal": "Attack",
+            "point": null,
+            "region": 1,
+            "target": null
+          },
+          "planned": null,
+          "strategy": [
+            true,
+            true
+          ]
+        }
+      ],
+      "barracks": [
+        {
+          "auto": true,
+          "hp": 800.0,
+          "id": 36,
+          "job": null,
+          "kind": "Barracks",
+          "level": 2,
+          "manual": false,
+          "max": 800.0,
+          "next_shot": 0.0,
+          "next_upgrade": 101.93311309814453,
+          "pos": [
+            448.0,
+            1184.0
+          ]
+        }
+      ],
+      "validation_method": "ECS Button Interaction injected before normal ui::buttons; not OS mouse input"
+    },
+    "launch": {
+      "raw_capture_directory": "/Users/xiyuzhai/Library/Application Support/LazyStarcraft/captures/launch-1796440852",
+      "frames": 43,
+      "first_simulation_time": 1.9999985694885254,
+      "last_simulation_time": 5.899994850158691,
+      "first_wall": 2.0162527561187744,
+      "last_wall": 5.916297435760498,
+      "focused_frames": 0,
+      "music": false,
+      "volume": 0.0
+    }
+  },
+  "assets": [
+    {
+      "file": "prototype/dist/assets/hero-assault-combat-v7.png",
+      "size": [
+        1254,
+        1254
+      ],
+      "sha256": "18c928835eacdd837304bb57f2ec64dfff9cd9b2899255c93e5c791a707b1c6a",
+      "frames": 64
+    },
+    {
+      "file": "prototype/dist/assets/hero-scout-combat-v7.png",
+      "size": [
+        1254,
+        1254
+      ],
+      "sha256": "8bf7fd88ca75bbabf9de9fc196bcd4b3025665710a5b40ee6be42512ec693e9d",
+      "frames": 64
+    },
+    {
+      "file": "prototype/dist/assets/infantry-combat-v7.png",
+      "size": [
+        1254,
+        1254
+      ],
+      "sha256": "9f1404d4a5ca47b724c46c3767819966502b22bda15fa6720871006e8af18b84",
+      "frames": 64
+    },
+    {
+      "file": "prototype/dist/assets/creature-combat-v7.png",
+      "size": [
+        1254,
+        1254
+      ],
+      "sha256": "b3b090722c7c8c4fc3d1c023d65342900ebe7b019b6a730cb3cc9bcb2617c54e",
+      "frames": 64
+    },
+    {
+      "file": "prototype/dist/assets/hero-bastion-combat-v7.png",
+      "size": [
+        1254,
+        1254
+      ],
+      "sha256": "1986f3b495e9386e9faa8e86a2b3df31bb1d45d3457431c891d1ad58d78044e6",
+      "frames": 64
+    }
+  ]
+}

@@ -82,7 +82,7 @@ pub fn refresh_minimap(game: Res<Game>, mut ui: ResMut<Ui>) {
         ui.rebuild = true;
     }
 }
-#[derive(Component, Clone, Copy)]
+#[derive(Component, Clone, Copy, PartialEq, Debug)]
 pub enum Action {
     Macro,
     Legion(usize),

@@ -92,14 +92,27 @@ pub fn render(
     let mut wanted = HashSet::new();
     let mut specs = Vec::new();
     for u in game.units.iter().filter(|u| u.region == game.view) {
-        let moving = u.moving || u.turning;
+        let moving = u.moving;
         let col = if moving {
             1 + (u.gait * 6.) as usize % 6
         } else {
             0
         };
+        let combat = if game.time < u.hit_until {
+            Some(3)
+        } else if !moving && game.time - u.shot_at < 0.09 {
+            Some(1)
+        } else if !moving && game.time - u.shot_at < 0.19 {
+            Some(2)
+        } else if !moving && u.aim > 0.1 {
+            Some(0)
+        } else {
+            None
+        };
         let (key, index, height) = if u.worker {
             ("worker", [1, 2, 5, 8, 7, 6, 3, 0][u.facing], 30.)
+        } else if let Some(frame) = combat {
+            (combat_key(u), u.facing * 8 + frame, actor_height(u))
         } else if u.enemy {
             (
                 "creature",
@@ -111,19 +124,6 @@ pub fn render(
                 ["hero0", "hero1", "hero2"][u.legion],
                 u.facing * 8 + if !moving && u.aim > 0.1 { 7 } else { col },
                 35.,
-            )
-        } else if !moving && u.aim > 0.1 {
-            (
-                "fire",
-                u.facing * 4
-                    + if game.time - u.shot_at < 0.09 {
-                        1
-                    } else if game.time - u.shot_at < 0.17 {
-                        2
-                    } else {
-                        0
-                    },
-                27.,
             )
         } else {
             ("walk", u.facing * 8 + col, 27.)
@@ -155,6 +155,22 @@ pub fn render(
                 c,
             );
         }
+    }
+    for corpse in game
+        .corpses
+        .iter()
+        .filter(|c| c.unit.region == game.view && !c.unit.worker)
+    {
+        let u = &corpse.unit;
+        let frame = 4 + (corpse.age / 0.13).min(3.) as usize;
+        let (mut sprite, delta) = art.sprite(combat_key(u), u.facing * 8 + frame, actor_height(u));
+        let alpha = ((4.5 - corpse.age) / 1.2).clamp(0., 1.);
+        sprite.color = Color::srgba(1., 1., 1., alpha);
+        specs.push((
+            (u.id, 4),
+            sprite,
+            transform(u.pos + delta, 9. + u.pos.y / 10000.),
+        ));
     }
     for p in game.shots.iter().filter(|p| p.region == game.view) {
         let k = (p.age / p.duration).min(1.);
@@ -241,4 +257,22 @@ pub fn render(
             true
         }
     });
+}
+fn combat_key(u: &Unit) -> &'static str {
+    if u.enemy {
+        "combat_enemy"
+    } else if u.hero {
+        ["combat0", "combat1", "combat2"][u.legion]
+    } else {
+        "combat_infantry"
+    }
+}
+fn actor_height(u: &Unit) -> f32 {
+    if u.hero {
+        35.
+    } else if u.enemy {
+        25.
+    } else {
+        27.
+    }
 }

@@ -2,6 +2,7 @@ mod art;
 mod battle;
 mod model;
 mod nav;
+mod review;
 mod sound;
 mod terrain_data;
 mod ui;
@@ -24,13 +25,22 @@ fn main() {
         benchmark();
         return;
     }
-    let mut state = if args.iter().any(|s| s == "--fresh-session") {
+    let mut state = if args
+        .iter()
+        .any(|s| s == "--fresh-session" || s.starts_with("--review="))
+    {
         Game::fresh()
     } else {
         Game::load()
     };
     sound::enforce_mute(&mut state);
-    let interface = ui::Ui::for_game(&state);
+    let mut interface = ui::Ui::for_game(&state);
+    let review = review::configure(&args, &mut state, &mut interface);
+    let size = args
+        .iter()
+        .find_map(|a| a.strip_prefix("--window=")?.split_once('x'))
+        .and_then(|(w, h)| Some((w.parse::<u32>().ok()?, h.parse::<u32>().ok()?)))
+        .unwrap_or((1280, 820));
     let mut plugins = DefaultPlugins
         .set(AssetPlugin {
             file_path: art::asset_root().to_string_lossy().into(),
@@ -39,8 +49,17 @@ fn main() {
         .set(WindowPlugin {
             primary_window: Some(Window {
                 title: "Lazy Starcraft · 星海远征".into(),
-                resolution: (1280, 820).into(),
+                resolution: size.into(),
+                resize_constraints: bevy::window::WindowResizeConstraints {
+                    min_width: 1000.,
+                    min_height: 640.,
+                    ..default()
+                },
                 resizable: true,
+                focused: false,
+                visible: !args
+                    .iter()
+                    .any(|s| s.starts_with("--review=") && s != "--review=launch"),
                 ..default()
             }),
             ..default()
@@ -56,6 +75,7 @@ fn main() {
         .init_resource::<view::Visuals>()
         .init_resource::<Runtime>()
         .insert_resource(Time::<Fixed>::from_hz(30.))
+        .insert_resource(bevy::winit::WinitSettings::game())
         .insert_resource(GlobalVolume::new(bevy::audio::Volume::Linear(0.)))
         .add_plugins(plugins)
         .add_systems(Startup, (art::setup, view::setup, ui_camera).chain())
@@ -63,6 +83,7 @@ fn main() {
         .add_systems(
             Update,
             (
+                review::widgets,
                 ui::buttons,
                 ui::input,
                 ui::refresh_minimap,
@@ -72,9 +93,13 @@ fn main() {
                 view::cameras,
                 view::render,
                 persistence,
+                review::advance,
             )
                 .chain(),
         );
+    if let Some(review) = review {
+        app.insert_resource(review);
+    }
     if !sound::DEVELOPMENT_MUTED {
         app.add_systems(Startup, sound::setup)
             .add_systems(Update, sound::control);
@@ -112,7 +137,11 @@ fn persistence(
     run.capture_clock += time.delta_secs();
     let args = std::env::args().collect::<Vec<_>>();
     let closing = close.read().next().is_some();
-    if (closing || run.save_clock > 4.) && !args.iter().any(|s| s == "--fresh-session") {
+    if (closing || run.save_clock > 4.)
+        && !args
+            .iter()
+            .any(|s| s == "--fresh-session" || s.starts_with("--review="))
+    {
         if let Err(e) = game.save() {
             warn!("Save failed: {e}");
         }
